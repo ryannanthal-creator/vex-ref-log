@@ -415,7 +415,10 @@ const OUTS=['minor','major','disabled','note'],OL={minor:'Minor',major:'Major',d
 const WL={shared:'Shared',mine:'Only you',device:'This device',room:'Shared live'};
 
 /* ---------- storage ---------- */
-const LS={ok:true,get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){this.ok=false;return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){this.ok=false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* LS.ok is about event and entry data only, and follows the latest write: a full rules cache or prefs write doesn't flag the log as unsaved. */
+const LS={bad:{},cls:k=>/^rl\.(ent\.|events$)/.test(k)?'data':k==='rl.prefs'?'prefs':'cache',get ok(){return!this.bad.data},
+ get(k,d){let v;try{v=localStorage.getItem(k)}catch(e){this.bad.data=true;return d}if(v==null)return d;try{return JSON.parse(v)}catch(e){return d}},
+ set(k,v){const c=this.cls(k);try{localStorage.setItem(k,JSON.stringify(v));delete this.bad[c];return true}catch(e){this.bad[c]=true;return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const prefs=LS.get('rl.prefs',{})||{};
 const savePrefs=()=>LS.set('rl.prefs',prefs);
 let devEvents=LS.get('rl.events',null);
@@ -449,39 +452,88 @@ const devSaveEvents=()=>LS.set('rl.events',devEvents);
 if(!devEvents||typeof devEvents!=='object')devEvents={};
 
 function rebuildEvents(){const m=new Map();for(const[id,d]of Object.entries(devEvents))m.set(id,cleanEvent(d,id,'device'));for(const w of['mine','shared','room'])for(const[id,e]of cloudEv[w])m.set(id,e);S.events=m;
- if(!m.has(S.cur)&&!S.waitCloud){const f=[...m.values()][0];S.cur=f?f.id:null;prefs.cur=S.cur;prefs.curWhere=f?f.where:null;savePrefs()}
+ if(!m.has(S.cur)&&!S.waitCloud){const keep=prefs.curWhere==='room'&&myRooms().includes(S.cur),f=[...m.values()][0];S.cur=f?f.id:null;
+  if(!keep){prefs.cur=S.cur;prefs.curWhere=f?f.where:null;savePrefs()}}  // a shared event we still belong to stays the saved choice
  ensureBound()}
 const curEv=()=>S.events.get(S.cur)||null;
-function ensureBound(){const ev=curEv();const k=ev?ev.where+':'+ev.id:'';if(k===S.boundKey)return;S.boundKey=k;bindEntries(ev);presence(ev);setTimeout(()=>liveTick(true),300)}
-function bindEntries(ev){if(S.unsub){S.unsub();S.unsub=null}S.entStale=false;S.entErr='';S.entPending=false;
+function ensureBound(){if(S.fb)watchRoom(myRooms().includes(S.cur)?S.cur:null);const ev=curEv();const k=ev?ev.where+':'+ev.id:'';if(k===S.boundKey)return;S.boundKey=k;bindEntries(ev);presence(ev);setTimeout(()=>liveTick(true),300)}
+function bindEntries(ev,retry){if(S.unsub){S.unsub();S.unsub=null}clearTimeout(S.entRetryT);if(!retry){S.entStale=false;S.entErr='';S.entPending=false;S.entTry=0}
  if(!ev){S.entries=[];return}
  if(ev.where==='device'){S.entries=devLoad(ev.id);return}
- S.entries=[];const st=storeFor(ev);if(!st)return;const id=ev.id;
- const t=setTimeout(()=>{S.entStale=true;renderSync()},10000);
- S.unsub=st.collection(entColl(ev)).onSnapshot(snap=>{if(S.cur!==id)return;S.entries=snap.docs.map(d=>cleanEntry(d.data(),d.id)).filter(Boolean);S.entPending=snap.metadata.hasPendingWrites;if(!snap.metadata.fromCache){clearTimeout(t);S.entStale=false}renderAll()},err=>{clearTimeout(t);S.entErr=(err&&err.code)||'unavailable';renderAll()})}
+ if(!retry)S.entries=[];const st=storeFor(ev);if(!st)return;const id=ev.id,key=ev.where+':'+ev.id;
+ S.entCacheAt=Date.now();const t=setTimeout(()=>{S.entStale=true;renderSync()},10000);
+ S.unsub=st.collection(entColl(ev)).onSnapshot(snap=>{if(S.cur!==id)return;S.entTry=0;S.entErr='';S.entries=snap.docs.map(d=>cleanEntry(d.data(),d.id)).filter(Boolean);S.entPending=snap.metadata.hasPendingWrites;
+   if(!snap.metadata.fromCache){clearTimeout(t);S.entStale=false;S.entCacheAt=0}else if(!S.entCacheAt){S.entCacheAt=Date.now();setTimeout(renderSync,10500)}renderAll()},
+  err=>{clearTimeout(t);S.unsub=null;S.entErr=(err&&err.code)||'unavailable';renderAll();  // a dead listener is re-attached with backoff
+   S.entRetryT=setTimeout(()=>{if(S.boundKey===key)bindEntries(curEv(),true)},Math.min(3e5,2e3*2**(S.entTry++||0)))})}
 
-const wq=new Map();
+/* Writes. Firestore (live sharing) gets each write at once: it applies it locally, keeps it through
+   reloads and sends it in order, so nothing waits for a server answer, and "Saving…" comes from the
+   listeners' hasPendingWrites. A write is retried here only after a real error, and only while it is
+   still the newest write to that path. The claude.ai store keeps one write per path in flight. */
+const wq=new Map(),wseq=new Map();
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-function dbWrite(st,path,fn){S.pending++;renderSync();
- const run=async()=>{const ref=st.doc(path);try{await fn(ref);return true}catch(e){const c=e&&e.code;if(c==='unavailable'||c==='resource_exhausted'||c==='resource-exhausted'){await pause(600+Math.random()*900);try{await fn(ref);return true}catch(e2){fail(e2)}}else fail(e)}return false};
- const p=(wq.get(path)||Promise.resolve()).then(run).finally(()=>{S.pending--;if(wq.get(path)===p)wq.delete(path);renderSync()});
+const RETRY=new Set(['unavailable','resource-exhausted','resource_exhausted','deadline-exceeded','aborted']);
+function dbWrite(st,path,fn,onErr){const fs=st===S.fb,n=(wseq.get(path)||0)+1;wseq.set(path,n);if(!fs){S.pending++;renderSync()}
+ const live=()=>!fs||wseq.get(path)===n;
+ const run=async k=>{try{await fn(st.doc(path));return true}catch(e){const c=e&&e.code;
+  if(RETRY.has(c)&&k<(fs?5:1)&&live()){await pause(fs?Math.min(3e4,1e3*2**k)+Math.random()*500:600+Math.random()*900);if(live())return run(k+1);return false}
+  if(live())(onErr||fail)(e);return false}};
+ const p=(fs?Promise.resolve(run(0)):(wq.get(path)||Promise.resolve()).then(()=>run(0))).finally(()=>{if(!fs){S.pending--;renderSync()}if(wq.get(path)===p)wq.delete(path)});
  wq.set(path,p);return p}
-function fail(e){const c=e&&e.code;if(c==='invalid_argument'){S.canWrite=false;toast('This page is view-only for you, so that change wasn’t saved')}else if(c==='quota_exceeded')toast('Storage is full. Export and delete an old event.');else if(c==='permission-denied')toast('The sharing service refused that change. Check its setup in the README.');else toast('Couldn’t save. Check your connection and try again.');renderAll()}
+function fail(e){const c=e&&e.code;if(c==='invalid_argument'){S.canWrite=false;toast('This page is view-only for you, so that change wasn’t saved')}else if(c==='quota_exceeded')toast('Storage is full. Export and delete an old event.');
+ else if(c==='resource-exhausted'||c==='resource_exhausted')toast('Sharing is over its daily limit, so that change didn’t reach the other referees. Export a backup to keep it.');
+ else if(c==='not-found')toast('That shared event was deleted, so the change wasn’t saved.');
+ else if(c==='permission-denied')toast('The sharing service refused that change. Check its setup in the README.');else toast('Couldn’t save. Check your connection and try again.');renderAll()}
 
-function persistEvent(ev){ev.updated=Date.now();if(!ev.created)ev.created=ev.updated;
- if(ev.where==='device'){devEvents[ev.id]=evBody(ev);devSaveEvents()}else{cloudEv[ev.where].set(ev.id,ev);const b=evBody(ev);dbWrite(storeFor(ev),evDoc(ev),r=>r.set(b))}
+/* Event docs. Each event object remembers the field values it was handed out with (evBase), so a save
+   writes only the fields the caller changed: other referees' changes to other fields are never
+   overwritten, and a save that changes nothing writes nothing. */
+const EVF=['name','program','sku','date','sample','teams','matches','customRules','created','re','info'];
+const evBase=new WeakMap();
+const evSig=ev=>{const b=evBody(ev),o={};for(const k of EVF)o[k]=JSON.stringify(b[k]);return o};
+const based=ev=>{evBase.set(ev,evSig(ev));return ev};
+function persistEvent(ev){const now=Date.now();if(!ev.created)ev.created=now;
+ if(ev.where==='device'){ev.updated=now;devEvents[ev.id]=evBody(ev);devSaveEvents();rebuildEvents();renderAll();return}
+ const st=storeFor(ev),base=evBase.get(ev),sig=evSig(ev),ch=base?EVF.filter(k=>sig[k]!==base[k]):null,latest=cloudEv[ev.where].get(ev.id);
+ if((ch&&!ch.length)||(base&&!latest)){rebuildEvents();renderAll();return}  // nothing changed, or the event was deleted meanwhile
+ ev.updated=now;evBase.set(ev,sig);const b=evBody(ev);let out=ev;
+ if(ch&&latest&&latest!==ev){const lb=evBody(latest);for(const k of ch)lb[k]=b[k];lb.updated=now;out=based(cleanEvent(lb,ev.id,ev.where));out.creator=latest.creator}
+ cloudEv[ev.where].set(ev.id,out);
+ if(st===S.fb){const u={updated:now};for(const k of ch||EVF)u[k]=b[k];dbWrite(st,evDoc(ev),r=>r.update(u))}
+ else{const full=evBody(out);dbWrite(st,evDoc(ev),r=>r.set(full))}
  rebuildEvents();renderAll()}
-function persistEntry(e,quiet){const ev=curEv();if(!ev)return;const i=S.entries.findIndex(x=>x.id===e.id);if(i>=0)S.entries[i]=e;else S.entries.push(e);
- if(ev.where==='device'){devEntries[ev.id]=S.entries;devSave(ev.id)}else{const b=entBody(e);dbWrite(storeFor(ev),entColl(ev)+'/'+e.id,r=>r.set(b))}
- if(!quiet)renderAll()}
-function removeEntry(id){const ev=curEv();if(!ev)return;S.entries=S.entries.filter(x=>x.id!==id);
- if(ev.where==='device'){devEntries[ev.id]=S.entries;devSave(ev.id)}else dbWrite(storeFor(ev),entColl(ev)+'/'+id,r=>r.delete());renderAll()}
-async function clearEntries(ev){if(ev.where==='device'){devEntries[ev.id]=[];devSave(ev.id);if(S.cur===ev.id)S.entries=devEntries[ev.id];renderAll();return}
- const st=storeFor(ev);if(!st)return;let ids;try{ids=(await st.collection(entColl(ev)).get()).docs.map(d=>d.id)}catch(e){ids=S.cur===ev.id?S.entries.map(x=>x.id):[]}
- for(const id of ids)await dbWrite(st,entColl(ev)+'/'+id,r=>r.delete())}
-async function deleteEvent(ev){await clearEntries(ev);
- if(ev.where==='device'){delete devEvents[ev.id];devSaveEvents();LS.del('rl.ent.'+ev.id);delete devEntries[ev.id]}else{const st=storeFor(ev);cloudEv[ev.where].delete(ev.id);if(st)await dbWrite(st,evDoc(ev),r=>r.delete());if(ev.where==='room'){if(S.fbUid)S.fb.doc('rooms/'+ev.id+'/people/'+S.fbUid).delete().catch(()=>{});forgetRoom(ev.id)}}
- if(S.cur===ev.id){S.cur=null;S.waitCloud=false}rebuildEvents();renderAll();toast('Event deleted')}
+/* persistEntry(entry, evId?, {quiet, fields, onErr}) and removeEntry(id, evId?): with an event id they
+   write to that event even when another one is open, and return false when it no longer exists.
+   fields: merge only those fields (Firestore), so two referees' edits to one doc both survive. */
+const evFor=evId=>typeof evId==='string'?S.events.get(evId)||null:curEv();
+function persistEntry(e,evId,o){o=o||{};const ev=evFor(evId);if(!ev||!writable(ev))return false;const here=S.cur===ev.id;
+ if(here){const i=S.entries.findIndex(x=>x.id===e.id);if(i>=0)S.entries[i]=e;else S.entries.push(e)}
+ if(ev.where==='device'){if(here)devEntries[ev.id]=S.entries;else{const L=devLoad(ev.id),i=L.findIndex(x=>x.id===e.id);if(i>=0)L[i]=e;else L.push(e)}devSave(ev.id)}
+ else{const st=storeFor(ev),p=entColl(ev)+'/'+e.id;
+  if(o.fields&&st===S.fb){const b={};for(const k of o.fields)if(e[k]!==undefined)b[k]=e[k];dbWrite(st,p,r=>r.set(b,{merge:true}),o.onErr)}
+  else{const b=entBody(e);dbWrite(st,p,r=>r.set(b),o.onErr)}}
+ if(!o.quiet)renderAll();return true}
+function removeEntry(id,evId){const ev=evFor(evId);if(!ev||!writable(ev))return false;const here=S.cur===ev.id;if(here)S.entries=S.entries.filter(x=>x.id!==id);
+ if(ev.where==='device'){devEntries[ev.id]=here?S.entries:devLoad(ev.id).filter(x=>x.id!==id);devSave(ev.id)}else dbWrite(storeFor(ev),entColl(ev)+'/'+id,r=>r.delete());renderAll();return true}
+/* Deletes every entry at once without waiting for the server (they sync when back online); returns how many. */
+function clearEntries(ev){const here=S.cur===ev.id;
+ if(ev.where==='device'){const n=(here?S.entries:devLoad(ev.id)).length;devEntries[ev.id]=[];devSave(ev.id);if(here)S.entries=devEntries[ev.id];renderAll();return n}
+ const st=storeFor(ev);if(!st)return 0;const p=entColl(ev)+'/',seen=new Set(here?S.entries.map(x=>x.id):[]);
+ for(const id of seen)dbWrite(st,p+id,r=>r.delete());if(here){S.entries=[];renderAll()}
+ st.collection(entColl(ev)).get().then(s=>{for(const d of s.docs)if(!seen.has(d.id)){seen.add(d.id);dbWrite(st,p+d.id,r=>r.delete())}}).catch(()=>{});
+ return seen.size}
+const roomRole=ev=>!ev||ev.where!=='room'?'':!ev.creator?'legacy':ev.creator===S.fbUid?'owner':'member';
+function deleteEvent(ev){const role=roomRole(ev);if(role==='member'){toast('Only the referee who shared this event can delete it. You can leave it instead.');return false}
+ if(ev.where==='device'){clearEntries(ev);delete devEvents[ev.id];devSaveEvents();LS.del('rl.ent.'+ev.id);delete devEntries[ev.id]}
+ else if(ev.where==='room'){const st=S.fb,p=entColl(ev)+'/',ids=S.cur===ev.id?S.entries.map(x=>x.id):[],first=ids.slice(0,450),rest=ids.slice(450);
+  // one batch: if the room can't be deleted (not the creator), no entry is deleted either
+  if(st)dbWrite(st,evDoc(ev),()=>{const b=st.batch();b.delete(evDoc(ev));for(const id of first)b.delete(p+id);return b.commit()},
+   e=>e&&e.code==='permission-denied'?toast('Only the referee who shared this event can delete it, so it was only removed from this device.'):fail(e)).then(ok=>{if(!ok)return;
+   for(const id of rest)dbWrite(st,p+id,r=>r.delete());st.collection(entColl(ev)).get().then(s=>{for(const d of s.docs)if(!ids.includes(d.id))dbWrite(st,p+d.id,r=>r.delete())}).catch(()=>{})});
+  cloudEv.room.delete(ev.id);if(S.fbUid&&st)st.doc('rooms/'+ev.id+'/people/'+S.fbUid).delete().catch(()=>{});forgetRoom(ev.id)}
+ else{clearEntries(ev);const st=storeFor(ev);cloudEv[ev.where].delete(ev.id);if(st)dbWrite(st,evDoc(ev),r=>r.delete())}
+ if(S.cur===ev.id){S.cur=null;S.waitCloud=false}rebuildEvents();renderAll();toast('Event deleted');return true}
 
 /* ---------- derived data ---------- */
 const viol=()=>S.entries.filter(e=>e.kind==='entry');
@@ -632,15 +684,18 @@ V.event={
   <section class="card"><h2>Teams <span class="count" id="eTeamCount"></span></h2><p class="hint">Paste team numbers: one per line with an optional team name, or all on one line separated by spaces or commas.</p><textarea id="eTeams" rows="4" placeholder="1121A Gear Grinders&#10;3310C&#10;4512X"></textarea><div class="actions"><button class="primary" data-act="addTeams">Add teams</button></div><div id="eTeamList" class="chips" style="margin-top:12px"></div></section>
   <section class="card"><h2>Match schedule <span class="count" id="eMatchCount"></span></h2><p class="hint">One match per line: the match name, an optional time, then ${P.blue?`${P.red===2?'two red and two blue teams':'the red team and the blue team'}`:'the two teamwork teams'}. Commas, tabs or spaces all work, so you can paste rows from a spreadsheet or the Tournament Manager schedule.</p><pre class="ex">${esc(ex)}</pre><textarea id="eSched" rows="5" placeholder="${esc(ex)}"></textarea><div class="actions"><button class="primary" data-act="schedAdd">Add matches</button><button data-act="schedRep">Replace schedule</button><button class="danger" data-act="schedClr">Clear schedule</button></div><p class="hint" id="eSchedMsg"></p></section>
   <section class="card"><h2>Back up or merge</h2><p class="hint">Export any time. Importing a backup from another device merges it into this event; anything already here is kept.</p><div class="actions"><button data-act="export" data-k="csv">Export CSV</button><button data-act="export" data-k="json">Export backup</button><button data-act="import">Import backup</button></div></section>
-  ${installCard()}<section class="card"><h2>Delete</h2><p class="hint">This can’t be undone. Export a backup first.</p><div class="actions"><button class="danger" data-act="clearEntries">Delete all entries</button><button class="danger" data-act="delEvent">Delete this event</button></div></section>`},
+  ${installCard()}<section class="card"><h2>Delete</h2><p class="hint">This can’t be undone. Export a backup first.</p><div class="actions"><button class="danger" data-act="clearEntries">Delete all entries</button>${delBtns(ev)}</div></section>`},
  after:ev=>{const hn=$('#hereNow');if(hn){const h=hereNow();hn.textContent=h.length?'Here now: '+h.map(p=>p.name+(p.me?' (you)':'')).join(', '):'Nobody else is here right now.'}const c=$('#eTeamCount');if(!c)return;const ts=allTeams(ev);c.textContent=ts.length;$('#eMatchCount').textContent=ev.matches.length;
   $('#eTeamList').innerHTML=ts.map(t=>`<span class="chip static"><b>${esc(t)}</b>${ev.teams.some(x=>x.num===t)&&!ev.matches.some(m=>m.red.includes(t)||m.blue.includes(t))&&!viol().some(e=>e.team===t)?`<button class="x" data-act="rmTeam" data-t="${esc(t)}" aria-label="Remove ${esc(t)}">×</button>`:''}</span>`).join('')}};
 
 /* ---------- rendering ---------- */
 let shellKey='';
 function renderSync(){const el=$('#sync'),ev=curEv();if(!el)return;let c='',t='';
- if(!ev)t=S.waitCloud?'Connecting…':'';else if(ev.where==='device'){t=LS.ok?'This device':'Not saving: export a backup';c=LS.ok?'':'bad'}
- else if(ev.where==='room'){if(!S.fb){t=S.fbErr?'Sharing unavailable':'Connecting…';c=S.fbErr?'bad':'busy'}else if(S.pending>0||S.entPending){t=S.offline?'Offline, will sync':'Saving…';c='busy'}else if(S.entErr){t='Can’t reach shared data';c='bad'}else{const n=hereNow().length;t='Shared live'+(n>1?` · ${n} here`:'')}}
+ if(!ev){t=S.waitCloud?(S.fbErr&&prefs.curWhere==='room'?'Sharing unavailable':'Connecting…'):'';c=t?(S.fbErr?'bad':'busy'):''}else if(ev.where==='device'){t=LS.ok?'This device':'Not saving: export a backup';c=LS.ok?'':'bad'}
+ else if(ev.where==='room'){const quota=/^resource.exhausted$/.test(S.entErr||'');
+  if(!S.fb){t=S.fbErr?'Sharing unavailable':'Connecting…';c=S.fbErr?'bad':'busy'}
+  else if(S.offline||(S.entCacheAt&&Date.now()-S.entCacheAt>1e4)){t='Offline · changes will sync';c='busy'}  // no signal, or only cached data for 10 s
+  else if(quota){t='Sharing over its daily limit';c='bad'}else if(S.pending>0||S.entPending||S.roomPending){t='Saving…';c='busy'}else if(S.entErr){t='Can’t reach shared data';c='bad'}else{const n=hereNow().length;t='Shared live'+(n>1?` · ${n} here`:'')}}
  else if(!S.db){t='Connecting…';c='busy'}else if(!S.canWrite){t='View only';c='bad'}else if(S.pending>0||S.entPending){t=S.offline?'Offline, will sync':'Saving…';c='busy'}else if(S.entErr){t='Can’t reach saved data';c='bad'}else if(S.entStale){t='May be out of date';c='busy'}else t=WL[ev.where]+' · synced';
  el.className='sync '+c;el.innerHTML=t?`<i></i>${esc(t)}`:''}
 function renderHeader(){const ev=curEv();$('#evName').textContent=ev?ev.name:(S.waitCloud?'Loading…':'VEX Ref Log');$('#evMeta').textContent=ev?`${PROG[ev.program].label} · ${PROG[ev.program].game} · ${fmtD(ev.date)}`:(S.waitCloud?'Match anomaly log':'Pick an event to start');
@@ -649,7 +704,7 @@ function renderBody(){const ev=curEv(),v=V[S.tab],b=$('#body');if(!ev)return;if(
 function renderAll(){renderHeader();const ev=curEv(),key=S.tab+'|'+(ev?ev.where+ev.id+ev.program:'none');
  if(key!==shellKey){shellKey=key;const m=$('#main');
   document.body.classList.toggle('noev',!ev);
-  if(!ev){if(S.waitCloud)m.innerHTML='<p class="none">Loading your event…</p>';else{m.innerHTML=`<section class="start"><h2>Find your event</h2><p class="hint">Pick this season’s event from VEX Events, join an event another referee shared with you, or set one up for a scrimmage or practice.</p>${pickerHtml(true)}</section>`;mountPicker(m)}}
+  if(!ev){if(S.waitCloud)m.innerHTML=waitHtml();else{m.innerHTML=`<section class="start"><h2>Find your event</h2><p class="hint">Pick this season’s event from VEX Events, join an event another referee shared with you, or set one up for a scrimmage or practice.</p>${pickerHtml(true)}</section>`;mountPicker(m)}}
   else{m.innerHTML=V[S.tab].shell(ev);if(V[S.tab].mount)V[S.tab].mount(ev)}}
  renderBody()}
 function setCur(id){const e=S.events.get(id);if(!e)return;S.cur=id;S.waitCloud=false;prefs.cur=id;prefs.curWhere=e.where;savePrefs();S.open={match:null,team:null};ensureBound();shellKey='';renderAll()}
@@ -705,7 +760,9 @@ function openEntry(o){const ev=curEv();if(!ev){openEvents();return}if(!writable(
    persistEntry({...e,team:t,match:q('#fMatch').value.trim().toUpperCase(),outcome:o,affecting:o==='major'&&q('#fAff').checked,rules:sel.slice(),notes:q('#fNotes').value.trim(),ref,at:old?old.at:Date.now()});closeSheet();toast(`${old?'Updated':'Logged'} ${OL[o]} for ${t}`)};
   draw();if(!e.team)setTimeout(()=>q('#fTeam').focus(),30)},{full:true,noX:true})}
 function setAuton(mid,patch){const ev=curEv();if(!writable(ev)){toast('This event is view-only for you');return}const m=ev.matches.find(x=>x.id===mid);if(!m)return;
- const a=autonFor(m)||{id:'auton-'+m.id,kind:'auton',matchId:m.id,match:m.label,bonus:'',awpRed:false,awpBlue:false,at:Date.now()};persistEntry({...a,...patch,match:m.label})}
+ const old=autonFor(m),a=old||{id:'auton-'+m.id,kind:'auton',matchId:m.id,match:m.label,bonus:'',awpRed:false,awpBlue:false,at:Date.now()};
+ // merge only the tapped field, so Bonus and AWP set by two referees at once both stick
+ persistEntry({...a,...patch,match:m.label},ev.id,{fields:['kind','matchId','match'].concat(Object.keys(patch),old?[]:['at'])})}
 
 /* ---------- events ---------- */
 function whereRadios(){const cloud=!!S.db&&S.canWrite;return `<fieldset class="where"><legend>Keep it</legend>${cloud?`<label class="rad"><input type="radio" name="nWhere" value="shared" checked><span><b>Shared</b>Anyone you share this page with sees it live. People with edit access can log entries.</span></label>${S.uid?'<label class="rad"><input type="radio" name="nWhere" value="mine"><span><b>Only you</b>Saved to your account, on any device.</span></label>':''}`:''}<label class="rad"><input type="radio" name="nWhere" value="device"${cloud?'':' checked'}><span><b>This device</b>Stays in this browser. Works without signing in.</span></label></fieldset>`}
@@ -750,19 +807,35 @@ async function doExport(k){const ev=curEv();if(!ev)return;const base=(ev.name.re
  if(S.dl){try{await S.dl.save({filename:name,data});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
  sheet(`<h2 id="sheetTitle">${esc(name)}</h2><p class="hint">Downloads aren’t available here, so copy the text and paste it into a file or a note.</p><textarea id="xText" rows="10" readonly>${esc(data)}</textarea><div class="actions"><span class="sp"></span><button type="button" data-act="close">Close</button><button type="button" class="primary" id="xCopy">Copy</button></div>`,c=>{
   c.querySelector('#xCopy').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('Copied')}catch(e){const t=c.querySelector('#xText');t.focus();t.select();toast('Text selected. Copy it from here.')}}})}
-function openImport(){const ev=curEv();if(!ev||!writable(ev)){toast('This event is view-only for you');return}
+function openImport(){const ev=curEv();if(!ev||!writable(ev)){toast('This event is view-only for you');return}const evId=ev.id;
  sheet(`<h2 id="sheetTitle">Import a backup</h2><p class="hint">Choose a backup exported from this app, or paste its text. It merges into <b>${esc(ev.name)}</b>: new teams, matches and entries are added and nothing here is removed.</p><label>Backup file<input type="file" id="iFile" accept=".json,application/json,text/plain"></label><label>Or paste it<textarea id="iText" rows="6"></textarea></label><p class="err" id="iErr" role="alert"></p><div class="actions"><span class="sp"></span><button type="button" data-act="close">Cancel</button><button type="button" class="primary" id="iGo">Merge</button></div>`,c=>{
   c.querySelector('#iFile').onchange=async x=>{const f=x.target.files[0];if(f)c.querySelector('#iText').value=await f.text()};
-  c.querySelector('#iGo').onclick=()=>{let d;try{d=JSON.parse(c.querySelector('#iText').value)}catch(e){}if(!d||d.app!=='vex-ref-log'||!d.event){c.querySelector('#iErr').textContent='That doesn’t look like a backup from this app.';return}closeSheet();toast(merge(ev,d))}})}
-function merge(ev,d){const inc=cleanEvent(d.event,'import',ev.where);let nt=0,nm=0,ne=0,nr=0;
- for(const t of inc.teams)if(!ev.teams.some(x=>x.num===t.num)){ev.teams.push(t);nt++}
- for(const m of inc.matches)if(!ev.matches.some(x=>x.label===m.label)){ev.matches.push({...m,id:uid()});nm++}
- for(const r of inc.customRules)if(!ev.customRules.some(x=>x.code===r.code)){ev.customRules.push(r);nr++}
- if(nt||nm||nr)persistEvent(ev);const byL=new Map(ev.matches.map(m=>[m.label,m.id]));
- for(const raw of arr(d.entries)){let e=cleanEntry(raw,raw&&raw.id);if(!e)continue;
-  if(e.kind==='auton'){const mid=byL.get(e.match);if(!mid)continue;e={...e,id:'auton-'+mid,matchId:mid};if(S.entries.some(x=>x.id===e.id))continue}else if(S.entries.some(x=>x.id===e.id))continue;
-  persistEntry(e,true);if(e.kind==='entry')ne++}
- renderAll();return`Merged ${ne} entr${ne===1?'y':'ies'}, ${nm} match${nm===1?'':'es'} and ${nt} team${nt===1?'':'s'}`}
+  c.querySelector('#iGo').onclick=()=>{let d;try{d=JSON.parse(c.querySelector('#iText').value)}catch(e){}if(!d||d.app!=='vex-ref-log'||!d.event||typeof d.event!=='object'){c.querySelector('#iErr').textContent='That doesn’t look like a backup from this app.';return}
+   const cur=S.events.get(evId);if(!cur){closeSheet();return toast('That event is gone, so nothing was imported.')}
+   if(sameEvent(cur,d.event)){closeSheet();toast(merge(evId,d,false));return}
+   // a backup of a different event: never merge its schedule, teams or rules in; the referee chooses
+   const inc=cleanEvent(d.event,'import','device'),n=arr(d.entries).filter(x=>cleanEntry(x,x&&x.id)&&(!x.kind||x.kind==='entry')).length,P=PROG[d.event.program];
+   const about=[inc.name,P?P.label:'unknown program',`${inc.matches.length} match${inc.matches.length===1?'':'es'}`,`${n} entr${n===1?'y':'ies'}`].join(' · ');
+   c.querySelector('#iErr').textContent='';const row=c.querySelector('#iGo').closest('.actions');
+   row.insertAdjacentHTML('beforebegin',`<div class="warn" id="iWarn" role="alert">${WARN_ICON}<div><b>This backup is from a different event:</b> ${esc(about)}.<small>This event is ${esc(cur.name)} · ${esc(PROG[cur.program].label)}. Its schedule, teams and rules won’t be copied in. You can still add its ${n} log entr${n===1?'y':'ies'} here.</small></div></div>`);
+   row.innerHTML=`<span class="sp"></span><button type="button" data-act="close">Cancel</button><button type="button" class="primary" id="iOnly"${n?'':' disabled'}>Import entries only</button>`;
+   c.querySelector('#iOnly').onclick=()=>{closeSheet();toast(merge(evId,d,true))}}})}
+// Same event: same program, and the same SKU when both have one, otherwise the same name.
+function sameEvent(ev,x){const p=String(x&&x.program||''),sku=str(x&&x.sku,40).toUpperCase(),nm=str(x&&x.name,80).toLowerCase();
+ if(!PROG[p]||p!==ev.program)return false;if(sku&&ev.sku)return sku===ev.sku.toUpperCase();return nm===ev.name.trim().toLowerCase()}
+/* Merges a backup into the event with this id, re-read now so changes made since the import sheet opened
+   are kept. entriesOnly: add log entries only (a backup of a different event). */
+function merge(evId,d,entriesOnly){const ev=S.events.get(evId);if(!ev)return'That event is gone, so nothing was imported.';
+ const inc=cleanEvent(d.event,'import',ev.where);let nt=0,nm=0,ne=0,nr=0;
+ if(!entriesOnly){for(const t of inc.teams)if(!ev.teams.some(x=>x.num===t.num)){ev.teams.push(t);nt++}
+  for(const m of inc.matches)if(!ev.matches.some(x=>x.label===m.label)){ev.matches.push({...m,id:uid()});nm++}
+  for(const r of inc.customRules)if(!ev.customRules.some(x=>x.code===r.code)){ev.customRules.push(r);nr++}
+  if(nt||nm||nr)persistEvent(ev)}
+ const cur=S.events.get(evId)||ev,byL=new Map(cur.matches.map(m=>[m.label,m.id])),have=new Set(S.cur===evId?S.entries.map(x=>x.id):cur.where==='device'?devLoad(evId).map(x=>x.id):[]);
+ for(const raw of arr(d.entries)){let e=cleanEntry(raw,raw&&raw.id);if(!e)continue;if(entriesOnly&&e.kind!=='entry')continue;
+  if(e.kind==='auton'){const mid=byL.get(e.match);if(!mid)continue;e={...e,id:'auton-'+mid,matchId:mid}}
+  if(have.has(e.id))continue;persistEntry(e,evId,{quiet:true});have.add(e.id);if(e.kind==='entry')ne++}
+ renderAll();return entriesOnly?`Added ${ne} entr${ne===1?'y':'ies'} from the other event’s backup`:`Merged ${ne} entr${ne===1?'y':'ies'}, ${nm} match${nm===1?'':'es'} and ${nt} team${nt===1?'':'s'}`}
 
 /* ---------- VEX Events ---------- */
 const RE_BASE='https://events.vex.com/api/v2';
@@ -826,15 +899,18 @@ function reCreate(c,f){const q=s=>c.querySelector(s),div=q('#reDiv')?+q('#reDiv'
 function askToken(next){sheet(`<h2 id="sheetTitle">VEX Events API token</h2>${inClaude?`<p class="note">${CLAUDE_NOTE}</p>`:''}${tokenField()}<p class="err" id="tErr" role="alert"></p><div class="actions"><span class="sp"></span><button type="button" data-act="close">Cancel</button><button type="button" class="primary" id="tSave">Save and continue</button></div>`,c=>{
  c.querySelector('#tSave').onclick=()=>{const i=c.querySelector('#reTok');if(!i||!i.value.trim()){c.querySelector('#tErr').textContent='Paste your token first.';return}keepToken(c);closeSheet();shellKey='';renderAll();next()}})}
 async function reUpdate(){const ev=curEv();if(!ev)return;if(!writable(ev))return toast('This event is view-only for you');if(!ev.sku)return toast('Add the VEX Events SKU in the Event tab first');if(!reTok())return askToken(reUpdate);
- const say=t=>{const m=$('#reMsg');if(m)m.textContent=t;else toast(t)};say('Updating from VEX Events…');
+ const evId=ev.id,sku=ev.sku,prog=ev.program,say=t=>{const m=S.cur===evId&&$('#reMsg');if(m)m.textContent=t;else toast(t)};say('Updating from VEX Events…');
  try{let id=ev.re&&ev.re.id,divs=ev.re?ev.re.divs:[],div=ev.re?ev.re.div:0;
-  let e=null;try{e=await reFind(ev.sku)}catch(x){if(!id||(x&&['auth','blocked','rate','notoken'].includes(x.k)))throw x}
-  if(e){id=e.id;divs=reDivs(e);if(!divs.some(d=>d.id===div))div=(divs[0]||{}).id||0;ev.info=reInfoOf(e)}
-  const sel=$('#reDiv');if(sel&&+sel.value)div=+sel.value;
-  const teams=await reTeams(id),L=await reSched(id,div,ev.program);let nt=0;
-  for(const t of teams){const x=ev.teams.find(y=>y.num===t.num);if(x)Object.assign(x,t,{name:t.name||x.name});else{ev.teams.push(t);nt++}}
-  const before=new Set(ev.matches.map(m=>m.label));applySched(ev,L,false);const nm=L.filter(m=>!before.has(m.label)).length;
-  ev.re={id,div,divs};persistEvent(ev);liveTick(true);say(`Up to date: ${nt} new team${nt===1?'':'s'} and ${nm} new match${nm===1?'':'es'}. The schedule has ${L.length} match${L.length===1?'':'es'}${L.length?'':' (not posted yet)'}.`)}
+  let e=null;try{e=await reFind(sku)}catch(x){if(!id||(x&&['auth','blocked','rate','notoken'].includes(x.k)))throw x}
+  if(e){id=e.id;divs=reDivs(e);if(!divs.some(d=>d.id===div))div=(divs[0]||{}).id||0}
+  const sel=S.cur===evId&&$('#reDiv');if(sel&&+sel.value)div=+sel.value;
+  const teams=await reTeams(id),L=await reSched(id,div,prog);
+  // re-read: entries, scores, rules or edits made (here or by a co-referee) during the requests are kept
+  const cur=S.events.get(evId);if(!cur)return say('That event was deleted before the update finished.');if(cur.sku!==sku||cur.program!==prog)return say('The event’s SKU or program changed during the update. Try Update again.');
+  if(e)cur.info=reInfoOf(e);let nt=0;
+  for(const t of teams){const x=cur.teams.find(y=>y.num===t.num);if(x)Object.assign(x,t,{name:t.name||x.name});else{cur.teams.push(t);nt++}}
+  const before=new Set(cur.matches.map(m=>m.label));applySched(cur,L,false);const nm=L.filter(m=>!before.has(m.label)).length;
+  cur.re={id,div,divs};persistEvent(cur);if(S.cur===evId)liveTick(true);say(`Up to date: ${nt} new team${nt===1?'':'s'} and ${nm} new match${nm===1?'':'es'}. The schedule has ${L.length} match${L.length===1?'':'es'}${L.length?'':' (not posted yet)'}.`)}
  catch(err){say(reMsg(err))}}
 
 const RE_PIDS={V5RC:1,VURC:4,VIQRC:41};
@@ -918,22 +994,34 @@ const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
 const myRooms=()=>arr(prefs.rooms).filter(c=>typeof c==='string'&&/^[A-Z2-9]{8}$/.test(c));
 const roomSubs=new Map();
 function wrapFS(F,fs){const sd=x=>({id:x.id,exists:x.exists(),data:()=>x.data(),metadata:x.metadata});
- const D=p=>{const r=F.doc(fs,p);return{id:r.id,path:p,get:async()=>sd(await F.getDoc(r)),set:d=>F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r),onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>n(sd(x)),e)}};
+ const D=p=>{const r=F.doc(fs,p);return{id:r.id,path:p,get:async()=>sd(await F.getDoc(r)),cached:async()=>sd(await F.getDocFromCache(r)),set:(d,o)=>o?F.setDoc(r,d,o):F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r),
+  once:d=>F.runTransaction(fs,async t=>{const x=await t.get(r);if(x.exists())return x.data();t.set(r,d);return null}),  // create only if absent; returns the existing data otherwise
+  onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>n(sd(x)),e)}};
  const C=p=>{const r=F.collection(fs,p),qs=x=>({docs:x.docs.map(sd),size:x.size,empty:x.empty,metadata:x.metadata});return{path:p,doc:id=>D(p+'/'+(id||uid())),get:async()=>qs(await F.getDocs(r)),onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>n(qs(x)),e)}};
- return{doc:D,collection:C}}
+ const batch=()=>{const b=F.writeBatch(fs);return{delete:p=>{b.delete(F.doc(fs,p))},commit:()=>b.commit()}};
+ return{doc:D,collection:C,batch}}
 async function initFirebase(){if(!roomsOn())return;
  try{const B='https://www.gstatic.com/firebasejs/10.12.2/',[FA,FU,FF]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
   const app=FA.initializeApp(FB_CFG);let fs;try{fs=FF.initializeFirestore(app,{localCache:FF.persistentLocalCache({tabManager:FF.persistentMultipleTabManager()})})}catch(e){fs=FF.getFirestore(app)}
-  const cred=await FU.signInAnonymously(FU.getAuth(app));S.fbUid=(cred&&cred.user&&cred.user.uid)||'';S.fb=wrapFS(FF,fs);S.fbErr='';myRooms().forEach(watchRoom);S.boundKey=null;ensureBound()}
- catch(e){S.fbErr=String((e&&(e.code||e.message))||'error').slice(0,80);if(prefs.curWhere==='room')S.waitCloud=false}
+  const cred=await FU.signInAnonymously(FU.getAuth(app));S.fbUid=(cred&&cred.user&&cred.user.uid)||'';S.fb=wrapFS(FF,fs);S.fbErr='';myRooms().forEach(c=>{if(c!==S.cur)peekRoom(c)});S.boundKey=null;ensureBound()}
+ catch(e){S.fbErr=String((e&&(e.code||e.message))||'error').slice(0,80);if(prefs.curWhere==='room'&&S.waitCloud)S.slowCloud=true}  // keep the shared event as the choice; offer a way out
  rebuildEvents();shellKey='';renderAll();
  const h=/^#join[=-]([A-Za-z0-9-]{8,10})$/.exec(location.hash);if(h){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}const m=await joinRoom(h[1]);if(m)toast(m)}}
-function watchRoom(code){if(!S.fb||roomSubs.has(code))return;
- roomSubs.set(code,S.fb.doc('rooms/'+code).onSnapshot(x=>{
-   if(x.exists)cloudEv.room.set(code,cleanEvent(x.data(),code,'room'));
+const roomTry=new Map();
+const roomEv=(d,code)=>{const e=based(cleanEvent(d,code,'room'));e.creator=str(d&&d.creator,128);return e};
+/* Only the open shared event is listened to; switching events stops the old listener (its last copy
+   stays in the event list). A listener that dies (quota, network) is restarted with backoff. */
+function watchRoom(code){if(!S.fb)return;for(const[c,u]of roomSubs)if(c!==code){roomSubs.delete(c);u()}
+ if(!code||roomSubs.has(code))return;
+ roomSubs.set(code,S.fb.doc('rooms/'+code).onSnapshot(x=>{roomTry.delete(code);if(code===S.cur)S.roomErr='';
+   if(x.exists)cloudEv.room.set(code,roomEv(x.data(),code));
    else if(!x.metadata.fromCache&&!wq.has('rooms/'+code)){const had=cloudEv.room.get(code);forgetRoom(code);if(had)toast(`${had.name} was deleted by another referee`)}
-   if(code===S.cur)S.waitCloud=false;rebuildEvents();renderAll()},
-  err=>{S.fbErr=String((err&&err.code)||'error');if(code===S.cur)S.waitCloud=false;rebuildEvents();renderAll()}))}
+   if(code===S.cur){S.waitCloud=false;S.roomPending=!!(x.metadata&&x.metadata.hasPendingWrites)}rebuildEvents();renderAll()},
+  err=>{roomSubs.delete(code);const n=roomTry.get(code)||0;roomTry.set(code,n+1);if(code===S.cur){S.roomErr=String((err&&err.code)||'error').slice(0,40);if(S.waitCloud){S.slowCloud=true;shellKey=''}}renderAll();
+   setTimeout(()=>{if(S.cur===code&&myRooms().includes(code)&&!roomSubs.has(code))watchRoom(code)},Math.min(3e5,2e3*2**n))}))}
+async function peekRoom(code){if(!S.fb||cloudEv.room.has(code))return;const r=S.fb.doc('rooms/'+code);let x=null;
+ try{x=await r.cached()}catch(e){try{x=await r.get()}catch(e2){}}
+ if(x&&x.exists&&!cloudEv.room.has(code)&&myRooms().includes(code)){cloudEv.room.set(code,roomEv(x.data(),code));rebuildEvents();if(!curEv()&&!S.waitCloud)shellKey='';renderAll()}}
 function forgetRoom(code){prefs.rooms=myRooms().filter(c=>c!==code);savePrefs();const u=roomSubs.get(code);if(u){roomSubs.delete(code);u()}cloudEv.room.delete(code)}
 async function joinRoom(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z2-9]{8}$/.test(code))return'Event codes are 8 letters and numbers, like ABCD-EF23.';
  if(!S.fb)return S.fbErr?`Live sharing couldn’t start (${S.fbErr}).`:'Live sharing is still connecting. Try again in a moment.';
@@ -942,19 +1030,25 @@ async function joinRoom(raw){const code=String(raw||'').toUpperCase().replace(/[
  S.cur=code;prefs.cur=code;prefs.curWhere='room';savePrefs();S.open={match:null,team:null};S.waitCloud=!cloudEv.room.has(code);watchRoom(code);rebuildEvents();shellKey='';renderAll();
  if(!$('#sheet').hidden)closeSheet();toast('Joined. Entries from everyone show up live.');return''}
 async function shareEvent(){const ev=curEv();if(!ev||ev.where!=='device')return;if(!S.fb)return toast(S.fbErr?`Live sharing couldn’t start (${S.fbErr}).`:'Live sharing is still connecting. Try again in a moment.');
- const code=newCode(),body={...evBody(ev),sample:false,updated:Date.now()},ents=S.entries.slice(),devId=ev.id;
- cloudEv.room.set(code,cleanEvent(body,code,'room'));prefs.rooms=myRooms().concat(code);savePrefs();
+ const code=newCode(),body={...evBody(ev),sample:false,updated:Date.now(),...(S.fbUid?{creator:S.fbUid}:{})},ents=S.entries.slice(),devId=ev.id;
+ cloudEv.room.set(code,roomEv(body,code));prefs.rooms=myRooms().concat(code);savePrefs();
  const writes=[dbWrite(S.fb,'rooms/'+code,r=>r.set(body))].concat(ents.map(e=>{const b=entBody(e);return dbWrite(S.fb,'rooms/'+code+'/entries/'+e.id,r=>r.set(b))}));
  watchRoom(code);S.cur=code;prefs.cur=code;prefs.curWhere='room';savePrefs();S.waitCloud=false;rebuildEvents();shellKey='';renderAll();toast(`Shared. Event code ${fmtCode(code)}`);
  const ok=(await Promise.all(writes)).every(Boolean);
  if(ok){delete devEvents[devId];devSaveEvents();LS.del('rl.ent.'+devId);delete devEntries[devId];rebuildEvents();renderAll()}else toast('Some of it didn’t upload. Your copy on this device is kept.')}
-let hb=0,beatFn=null;
-const beatNow=()=>{if(beatFn)beatFn()};
-function presence(ev){if(S.unsubPeople){S.unsubPeople();S.unsubPeople=null}clearInterval(hb);beatFn=null;S.people=[];
- if(!ev||ev.where!=='room'||!S.fb||!S.fbUid)return;const me=S.fb.doc('rooms/'+ev.id+'/people/'+S.fbUid);
- const beat=()=>{if(!document.hidden)me.set({name:str(prefs.ref,40)||'Referee',at:Date.now()}).catch(()=>{})};beatFn=beat;beat();hb=setInterval(beat,9e4);
- S.unsubPeople=S.fb.collection('rooms/'+ev.id+'/people').onSnapshot(x=>{S.people=x.docs.map(d=>({id:d.id,...(d.data()||{})}));renderSync();if(S.tab==='event')renderBody()},()=>{})}
-const hereNow=()=>{const t=Date.now()-4*6e4;return S.people.filter(p=>num(p.at)>t).map(p=>({me:p.id===S.fbUid,name:str(p.name,40)||'Referee'}))};
+/* Presence: one small write per referee, only while the app is on screen, at most every 3 minutes
+   (sooner when the name changes or the app comes back on screen after a minute or more). */
+let hb=0,beatFn=null;const HB_MS=18e4,lastBeat=new Map();
+const beatNow=()=>{if(beatFn)beatFn(HB_MS)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&beatFn)beatFn(6e4)});
+function presence(ev){if(S.unsubPeople){S.unsubPeople();S.unsubPeople=null}clearInterval(hb);clearTimeout(S.pplRetryT);beatFn=null;S.people=[];
+ if(!ev||ev.where!=='room'||!S.fb||!S.fbUid)return;const code=ev.id,me=S.fb.doc('rooms/'+code+'/people/'+S.fbUid);
+ const beat=min=>{if(document.hidden)return;const name=str(prefs.ref,40)||'Referee',now=Date.now(),l=lastBeat.get(code)||{name:'',at:0};
+  if(name===l.name&&now-l.at<min)return;lastBeat.set(code,{name,at:now});me.set({name,at:now}).catch(()=>{lastBeat.delete(code)})};
+ beatFn=beat;beat(HB_MS);hb=setInterval(()=>beat(HB_MS),3e4);let n=0;
+ const listen=()=>{S.unsubPeople=S.fb.collection('rooms/'+code+'/people').onSnapshot(x=>{n=0;S.people=x.docs.map(d=>({id:d.id,...(d.data()||{})}));renderSync();if(S.tab==='event')renderBody()},
+  ()=>{S.unsubPeople=null;S.pplRetryT=setTimeout(()=>{if(S.boundKey==='room:'+code)listen()},Math.min(3e5,5e3*2**n++))})};listen()}
+const hereNow=()=>{const t=Date.now()-6*6e4;return S.people.filter(p=>num(p.at)>t).map(p=>({me:p.id===S.fbUid,name:str(p.name,40)||'Referee'}))};
 const inviteLink=code=>location.origin+location.pathname+'#join='+code;
 async function copyText(text,what){try{await navigator.clipboard.writeText(text);toast(what+' copied')}catch(e){sheet(`<h2 id="sheetTitle">${esc(what)}</h2><textarea id="xText" rows="3" readonly>${esc(text)}</textarea><div class="actions"><span class="sp"></span><button type="button" data-act="close">Close</button></div>`,c=>{const t=c.querySelector('#xText');t.focus();t.select()})}}
 function shareCard(ev){if(inClaude||!(ev.where==='device'||ev.where==='room'))return'';
@@ -1147,9 +1241,10 @@ const A={
  rule:b=>openRule(b.dataset.k),saveRules:()=>saveRules(),
  toCall:b=>{const ev=curEv();if(!hasTO(ev))return;if(!writable(ev))return toast('This event is view-only for you');const ts=(b.dataset.t||'').split(' ').filter(Boolean);if(!ts.length)return;
   const old=toFor(ts);if(old)return toast(toLive(old)?'That alliance’s time-out is already running':'That alliance has already used its time-out');const m=ev.matches.find(x=>x.id===b.dataset.id);
-  persistEntry({id:toId(ts),kind:'timeout',teams:ts,match:m?m.label:'',matchId:m?m.id:'',at:Date.now(),endedAt:0,ref:str(prefs.ref,40)});toast(`3-minute time-out started for ${ts.join(' ')}`)},
- toEnd:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;persistEntry({...e,endedAt:Date.now()});toast('Time-out ended early')},
- toClear:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;removeEntry(e.id);toast(`${e.teams.join(' ')} has its time-out again`,{label:'Undo',fn:()=>persistEntry(e)})},
+  callTimeout(ev,{id:toId(ts),kind:'timeout',teams:ts,match:m?m.label:'',matchId:m?m.id:'',at:Date.now(),endedAt:0,ref:str(prefs.ref,40)});toast(`3-minute time-out started for ${ts.join(' ')}`)},
+ toEnd:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;persistEntry({...e,endedAt:Date.now()},ev.id);toast('Time-out ended early')},
+ toClear:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;const evId=ev.id;removeEntry(e.id,evId);
+  toast(`${e.teams.join(' ')} has its time-out again`,{label:'Undo',fn:()=>{if(persistEntry(e,evId)===false)toast('That event is gone, so the time-out couldn’t be put back')}})},
  ruleLog:b=>{S.tab='log';S.f={out:'all',rule:b.dataset.k,ref:'',q:'',sort:'new'};prefs.tab='log';savePrefs();renderAll()},
  export:b=>doExport(b.dataset.k),import:()=>openImport(),pickEv:b=>{setCur(b.dataset.id);closeSheet()},
  delRule:b=>{const ev=curEv();if(!writable(ev))return;ev.customRules=ev.customRules.filter(r=>r.code!==b.dataset.k);persistEvent(ev)},
@@ -1162,8 +1257,24 @@ const A={
  shareEv:()=>shareEvent(),copyLink:()=>{const ev=curEv();if(ev&&ev.where==='room')copyText(inviteLink(ev.id),'Invite link')},copyCode:()=>{const ev=curEv();if(ev&&ev.where==='room')copyText(fmtCode(ev.id),'Event code')},
  leaveRoom:async()=>{const ev=curEv();if(!ev||ev.where!=='room')return;if(await ask('Leave this shared event?','It’s removed from this device only. Everyone else keeps it, and you can rejoin with the code.','Leave')){if(S.fb&&S.fbUid)S.fb.doc('rooms/'+ev.id+'/people/'+S.fbUid).delete().catch(()=>{});forgetRoom(ev.id);S.cur=null;S.waitCloud=false;rebuildEvents();shellKey='';renderAll();toast('Left the event')}},reForget:()=>{LS.del('rl.reToken');if(!$('#sheet').hidden)closeSheet();shellKey='';renderAll();toast('Token removed from this browser')},
  schedClr:async()=>{const ev=curEv();if(!writable(ev)||!ev.matches.length)return;if(await ask('Clear the schedule?','Matches are removed. Logged entries stay in the log.','Clear schedule')){ev.matches=[];persistEvent(ev)}},
- clearEntries:async()=>{const ev=curEv();if(!writable(ev))return;if(await ask('Delete all entries?',`Every entry in ${ev.name} is removed for everyone who can see this event.`,'Delete entries')){await clearEntries(ev);toast('All entries deleted')}},
- delEvent:async()=>{const ev=curEv();if(!writable(ev))return;if(await ask('Delete this event?',`${ev.name}, its schedule and every entry are removed.`,'Delete event'))deleteEvent(ev)}};
+ clearEntries:async()=>{const ev=curEv();if(!writable(ev))return;if(await ask('Delete all entries?',`Every entry in ${ev.name} is removed for everyone who can see this event.`,'Delete entries')){const n=clearEntries(ev),off=ev.where!=='device'&&S.offline;
+  toast(`Deleted ${n} entr${n===1?'y':'ies'}${off?'. Other referees see it once you’re back online':''}`)}},
+ delEvent:async()=>{const ev=curEv();if(!writable(ev))return;const role=roomRole(ev);if(role==='member')return A.leaveRoom();
+  const all=ev.where==='room'||ev.where==='shared',who=ev.where==='room'?'every referee who joined it, on every device':'everyone who can open this page';
+  if(await ask(all?'Delete this event for everyone?':'Delete this event?',all?`${ev.name}, its schedule and every entry are deleted for ${who}. This can’t be undone.${ev.where==='room'?' To take it off this phone only, choose Cancel and use Leave this event.':''}`:`${ev.name}, its schedule and every entry are removed.`,all?'Delete for everyone':'Delete event'))deleteEvent(ev)},
+ retryCloud:()=>location.reload()};
+/* Shared events: the referee who shared it can delete it for everyone; everyone else can leave it.
+   Rooms from before creators were recorded have no owner, so they get both. */
+function delBtns(ev){const r=roomRole(ev),leave='<button class="danger" data-act="leaveRoom">Leave this event</button>';
+ return r==='member'?leave:(r==='legacy'?leave:'')+`<button class="danger" data-act="delEvent">${r||ev.where==='shared'?'Delete for everyone':'Delete this event'}</button>`}
+/* A time-out is created only if nobody else has called it: a transaction when online, so a second
+   referee's tap can't restart the countdown; offline it is written locally after the local check. */
+function callTimeout(ev,e){const evId=ev.id,taken=()=>toast('Another referee already called that time-out');
+ const plain=()=>persistEntry(e,evId,{onErr:er=>er&&er.code==='permission-denied'?taken():fail(er)});
+ if(ev.where!=='room'||storeFor(ev)!==S.fb||S.offline||(S.entCacheAt&&Date.now()-S.entCacheAt>1e4))return plain();
+ if(S.cur===evId){S.entries.push(e);renderAll()}let done=false;const tm=setTimeout(()=>{if(!done){done=true;plain()}},4000);
+ S.fb.doc(entColl(ev)+'/'+e.id).once(entBody(e)).then(had=>{if(done)return;done=true;clearTimeout(tm);if(had)taken()},
+  er=>{if(done)return;done=true;clearTimeout(tm);if(er&&er.code==='permission-denied')fail(er);else plain()})}
 function sched(replace){const ev=curEv();if(!writable(ev))return toast('This event is view-only for you');const ta=$('#eSched'),L=parseSched(ta.value,ev.program),msg=$('#eSchedMsg');
  if(!L.length){msg.textContent='No matches found. Each line needs a match name and team numbers.';return}applySched(ev,L,replace);ta.value='';persistEvent(ev);msg.textContent=`${replace?'Schedule replaced':'Added or updated'}: ${L.length} match${L.length===1?'':'es'}. Check them in the Matches tab.`}
 
@@ -1177,12 +1288,23 @@ $('#main').addEventListener('submit',e=>{e.preventDefault();const ev=curEv();if(
  if(e.target.id==='evForm'){ev.name=$('#eName').value.trim()||ev.name;ev.program=$('#eProg').value;ev.date=$('#eDate').value;const ns=$('#eSku').value.trim();if(ns!==ev.sku)ev.re=null;ev.sku=ns;ev.sample=false;persistEvent(ev);shellKey='';renderAll();toast('Event saved')}
  if(e.target.id==='ruleForm'){const code=$('#rcode').value.trim().toUpperCase().replace(/[<>\s]/g,'').slice(0,12),label=$('#rlabel').value.trim();if(!code)return;if(ruleMap(ev).has(code))return toast(`<${code}> is already in the list`);ev.customRules.push({code,label});persistEvent(ev);toast(`Added <${code}>`)}});
 addEventListener('online',()=>{S.offline=false;renderSync()});addEventListener('offline',()=>{S.offline=true;renderSync()});
+/* Another copy of the app (installed app and a browser tab) saved: reload its device events, entries
+   and settings so this copy doesn't write over them. Which event each copy has open stays its own. */
+const OWN_PREFS=['cur','curWhere','tab'];
+addEventListener('storage',e=>{const k=e.key;if(!k||!k.startsWith('rl.'))return;
+ if(k==='rl.events'){const d=LS.get('rl.events',{});devEvents=d&&typeof d==='object'?d:{};rebuildEvents();renderAll()}
+ else if(k.startsWith('rl.ent.')){const id=k.slice(7);delete devEntries[id];const ev=curEv();if(ev&&ev.where==='device'&&ev.id===id){S.entries=devLoad(id);renderAll()}}
+ else if(k==='rl.prefs'){const nx=LS.get('rl.prefs',{})||{};for(const x of Object.keys(prefs))if(!(x in nx)&&!OWN_PREFS.includes(x))delete prefs[x];for(const[x,v]of Object.entries(nx))if(!OWN_PREFS.includes(x))prefs[x]=v;
+  for(const c of[...cloudEv.room.keys()])if(c!==S.cur&&!myRooms().includes(c))cloudEv.room.delete(c);myRooms().forEach(peekRoom);rebuildEvents();renderAll()}});
 
 /* ---------- boot ---------- */
 rebuildEvents();renderAll();
-const giveUp=setTimeout(()=>{if(S.waitCloud){S.waitCloud=false;rebuildEvents();shellKey='';renderAll()}},10000);
+// Still loading after 10 s: keep the saved choice and keep waiting, but offer a way out.
+const giveUp=setTimeout(()=>{if(S.waitCloud&&!curEv()){S.slowCloud=true;shellKey='';renderAll()}},10000);
+function waitHtml(){const room=prefs.curWhere==='room',why=S.fbErr&&room?`Live sharing couldn’t start (${S.fbErr}).`:S.roomErr?`The shared event can’t be reached right now (${S.roomErr}).`:S.offline?'You’re offline, and this event isn’t saved on this device yet.':'This is taking longer than usual.';
+ return `<p class="none" role="status">${room?'Loading shared event…':'Loading your event…'}</p>${S.slowCloud?`<p class="hint">${esc(why)} It opens by itself once it loads.</p><div class="actions"><button class="primary" data-act="events">Open another event</button>${S.fbErr&&room?'<button data-act="retryCloud">Try again</button>':''}</div>`:''}`}
 function cloudReady(){if(S.answered.shared&&(S.answered.mine||!S.uid)&&S.waitCloud){S.waitCloud=false;clearTimeout(giveUp)}rebuildEvents();renderAll()}
-function watchList(where,path){S.db.collection(path).onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const x=d.data();if(x&&x.kind==='event')m.set(d.id,cleanEvent(x,d.id,where))}
+function watchList(where,path){S.db.collection(path).onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const x=d.data();if(x&&x.kind==='event')m.set(d.id,based(cleanEvent(x,d.id,where)))}
   for(const[id,e]of cloudEv[where])if(!m.has(id)&&wq.has(evDoc(e)))m.set(id,e);cloudEv[where]=m;if(!snap.metadata.fromCache)S.answered[where]=true;cloudReady()},()=>{S.answered[where]=true;cloudReady()})}
 initFirebase();
 (async()=>{const c=window.claude;if(!c||!c.use){if(!(roomsOn()&&prefs.curWhere==='room'))S.waitCloud=false;rebuildEvents();shellKey='';renderAll();return}
