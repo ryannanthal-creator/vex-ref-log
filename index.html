@@ -319,6 +319,7 @@ details.adv summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:#16171b;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0/.25)}
 .toast[hidden]{display:none}
 .toast button{background:none;border:1px solid #5b5f69;color:var(--amber);border-radius:8px;min-height:38px;padding:0 12px;font-weight:700}
+.upd{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:15;min-height:44px;padding:0 16px;border:1px solid #3a3d45;border-radius:999px;background:#16171b;color:#fff;font:600 14px/1 Barlow,sans-serif;box-shadow:0 6px 20px rgb(0 0 0/.25)}.upd b{color:var(--amber)}#fConf .warn{scroll-margin:12px 0 96px}#fConf .actions{margin-top:8px}
 @media(min-width:700px){.sheet{align-items:center}.card2{border-radius:16px;padding:24px}.card2.full{padding:0}.bar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"ev sy add"}.sync{padding-bottom:0}}
 @media(max-width:899px){
 .top{padding-bottom:8px}
@@ -336,6 +337,7 @@ main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7;min-height:56px;padding:0 22px 0 16px;border:0;border-radius:28px;background:var(--amber);color:#211800;font:700 18px/1 Barlow,sans-serif;box-shadow:0 6px 18px rgb(0 0 0/.28)}
 .fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+.upd{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 .sheet:not([hidden])~.toast,.sheet:not([hidden])~.fab~.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .card2.full{width:100%;height:100%;max-height:none;border-radius:0}
 .sheet:has(.card2.full){align-items:stretch}
@@ -357,8 +359,8 @@ html{scroll-padding-top:90px}
     <span class="sync" id="sync"></span>
     <button class="add" id="addBtn" data-act="newBlank">+ Log</button>
   </div>
-  <nav class="tabs" aria-label="Sections">
-    <button data-act="tab" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg><span>Matches</span></button><button data-act="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15 14.9c.6-.3 1.3-.5 2-.5 2 0 3.5 1.4 4 4.6"/></svg><span>Teams</span></button><button data-act="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Log</span></button><button data-act="tab" data-tab="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/></svg><span>Rules</span></button><button data-act="tab" data-tab="event"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Event</span></button>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" aria-controls="main" data-act="tab" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg><span>Matches</span></button><button role="tab" aria-controls="main" data-act="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15 14.9c.6-.3 1.3-.5 2-.5 2 0 3.5 1.4 4 4.6"/></svg><span>Teams</span></button><button role="tab" aria-controls="main" data-act="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Log</span></button><button role="tab" aria-controls="main" data-act="tab" data-tab="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/></svg><span>Rules</span></button><button role="tab" aria-controls="main" data-act="tab" data-tab="event"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Event</span></button>
   </nav>
 </header>
 <main id="main"></main>
@@ -366,6 +368,7 @@ html{scroll-padding-top:90px}
 <div id="ruleView" class="sheet rv" hidden><div class="card2 full" id="rvCard" role="dialog" aria-modal="true" aria-labelledby="rvTitle"></div></div>
 <button class="fab" type="button" data-act="newBlank" aria-label="Log an entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Log</span></button>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="upd" role="status"></div>
 <script src="config.js"></script>
 <script>
 {
@@ -382,10 +385,10 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 /* Rule codes with short paraphrased labels. The game manual's own wording governs. */
 const V5R=[
 ['Safety','S1 Operate safely; unsafe Robots can be disabled|S2 Students need adult supervision|S3 Release form on file for every Student|S4 Robots stay inside the Field|S5 Wear safety glasses'],
-['General','G1 Treat everyone with respect|G2 Student-centered program|G3 Use common sense|G4 Work matches the Students’ skill level|G5 Accidental vs. willful Robot violations'],
+['General','G1 Treat everyone with respect|G2 Student-centered program|G3 Use common sense|G4 Students meet the eligibility policy|G5 Accidental vs. willful Robot violations'],
 ['General game','GG1 Only Drive Team Members in the Alliance Station|GG2 Robot must attend every Match|GG3 Robots on the Field ready to play|GG4 Hands out of the Field|GG5 Replays are rare|GG6 Disqualifications|GG7 Time-outs|GG8 Keep your Robot in one piece|GG9 No hooking or entangling Field Elements|GG10 Red Alliance places last|GG11 Controllers stay connected|GG12 No human interaction in Autonomous|GG13 Rules still apply in Autonomous|GG14 Don’t destroy other Robots|GG15 Offensive Robots get the benefit of the doubt|GG16 Can’t force an opponent into a penalty|GG17 No holding past a 3-count|GG18 Scoring Objects can’t get around the rules'],
 ['Scoring','SC1 Scores checked after the Match settles|SC2 Placed Scoring Objects|SC3 Scored Pin halves|SC4 Toggle set to a color|SC5 Yellow Pin ownership|SC6 Ending in the Midfield|SC7 Autonomous Bonus|SC8 Autonomous Win Point'],
-['Specific game','SG1 Starting a Match|SG2 Horizontal expansion limit|SG3 Vertical expansion limit|SG4 Keep Scoring Objects in the Field|SG5 Preloads|SG6 Possess at most one Pin and one Cup|SG7 The Autonomous Line|SG8 Midfield and Autonomous Line in Autonomous|SG9 Alliance Goals are protected|SG10 Don’t remove Placed objects from neutral or opposing Goals|SG11 Introducing Match Loads|SG12 Endgame restrictions|SG13 Load Zone protections'],
+['Specific game','SG1 Starting a Match|SG2 Horizontal expansion limit|SG3 Vertical expansion limit|SG4 Keep Scoring Objects in the Field|SG5 Preloads|SG6 Possess at most one Pin and one Cup|SG7 The Autonomous Line|SG8 Midfield and Autonomous Line in Autonomous|SG9 Alliance Goals are protected|SG10 Don’t remove Placed objects from neutral Goals|SG11 Introducing Match Loads|SG12 Endgame restrictions|SG13 Load Zone protections'],
 ['Robot Skills','RSC1 Standard rules apply|RSC2 How Skills Matches differ|RSC3 Scoring Skills Matches|RSC4 Skills Field setup|RSC5 Skills Stop Time'],
 ['Robot','R1 One Robot per Team|R2 Must pass inspection|R3 18-inch starting size|R4 License plates|R5 Let go of Scoring Objects after the Match|R6 One V5 Brain|R7 Power button or battery reachable|R8 Current firmware|R9 Competition template programming|R10 88 W motor limit|R11 Subsystem 2 motor limit|R12 VEX batteries only|R13 VEXnet only|R14 Radio placement|R15 One or two Controllers|R16 Built from the VEX V5 system|R17 New VEX parts are legal|R18 Prohibited items|R19 Allowed non-VEX items|R20 Custom V5 Smart Cables|R21 Tape for limited uses|R22 Non-VEX fasteners|R23 Non-functional decorations|R24 Custom plastic limits|R25 Pneumatics limits|R26 Pressure gauge required|R27 Modifying non-electrical parts|R28 No modifying electronics or pneumatics'],
 ['Tournament','T1 Head Referee has final say and keeps the anomaly log|T2 Head Referee qualifications|T3 Drive Team appeals|T4 Event Partner authority|T5 Field and object variance|T6 Field repairs and modifications|T7 Fields consistent at an event|T8 Field control systems|T9 Field Perimeter types|T10 Qualification schedule|T11 Minimum Qualification Matches|T12 Qualification rankings|T13 Ranking tiebreakers|T14 Number of Elimination Alliances|T15 Student at Alliance Selection|T16 Alliance invitations|T17 Elimination bracket|T18 Best-of-1 and best-of-3|T19 Ties and rematches in Eliminations|T20 Skills Match schedule|T21 Skills Field requirements|T22 Event Skills rankings|T23 Global Skills rankings|T24 League Skills']];
@@ -396,10 +399,10 @@ const VUR=[
 ['VEX U robot','VUR1 Two Robots: sizes and materials|VUR2 Allowed VEX products|VUR3 Fabrication processes|VUR4 Raw Stock forms|VUR5 What isn’t Raw Stock|VUR6 Prohibited materials|VUR7 Fabricated Parts are Team-made|VUR8 Springs|VUR9 Fasteners|VUR10 V5 Brain and Radio|VUR11 Motor limits|VUR12 Sensors and processors|VUR13 No commercial electromechanical assemblies|VUR14 Pneumatics|VUR15 Bearings']];
 const IQR=[
 ['Safety','S1 Stay safe; don’t damage the Field|S2 Students accompanied by an adult|S3 Release form required'],
-['General','G1 Treat everyone with respect|G2 Student-centered program|G3 Use common sense|G4 Work matches the Students’ skill level|G5 Accidental vs. willful Robot violations'],
+['General','G1 Treat everyone with respect|G2 Student-centered program|G3 Use common sense|G4 Students meet the eligibility policy|G5 Accidental vs. willful Robot violations'],
 ['General game','GG1 Drivers drive; stay in the Driver Station|GG2 Robot must attend every Match|GG3 Robots on the Field ready to play|GG4 Hands out of the Field|GG5 Replays are rare|GG6 Disqualifications|GG7 No time-outs|GG8 Keep your Robot together|GG9 Don’t damage the Field|GG10 Handling the Robot mid-Match|GG11 Switching Controllers mid-Match|GG12 No early start or moving after the end|GG13 Ending a Match early|GG14 Appealing a ruling'],
 ['Scoring','SC1 Scores checked after the Match|SC2 Head Referee checks visually|SC3 Floor Goal|SC4 L1, L2 and L3 Goals|SC5 L4 Goal'],
-['Specific game','SG1 Starting a Match|SG2 Horizontal expansion limit|SG3 Vertical expansion is unlimited|SG4 Keep Scoring Objects in the Field|SG5 One yellow Bean Bag Preload|SG6 Possess at most one Bean Bag|SG7 Using the Load Zone'],
+['Specific game','SG1 Starting a Match|SG2 Horizontal expansion limit|SG3 Vertical expansion is unlimited|SG4 Keep Scoring Objects in the Field|SG5 One yellow Bean Bag Preload|SG6 Possess or Plow one Bean Bag|SG7 Using the Load Zone'],
 ['Robot Skills','RSC1 Standard rules mostly apply|RSC2 Scoring Skills Matches|RSC3 Skills Robot and Field setup|RSC4 Loader and Driver differences|RSC5 Handling Robots in Autonomous Coding|RSC6 Starting an Autonomous Coding Match|RSC7 No humans in Autonomous Coding|RSC8 Skills Stop Time'],
 ['Robot','R1 One Robot per Team|R2 Must pass inspection|R3 Size limit|R4 License plates|R5 Let go after the Match|R6 One Brain|R7 Power button reachable|R8 Firmware|R9 Motor limit|R10 Batteries|R11 One Controller per Robot|R12 Built from VEX IQ|R13 Prohibited items|R14 Allowed non-VEX IQ items|R15 Decorations|R16 Pneumatics|R17 Modifying parts'],
 ['Tournament','T1 Head Referee has final say and keeps the anomaly log|T2 Head Referee qualifications|T3 Appeals|T4 Event Partner authority|T5 Minor Field variance|T6 Field repairs and modifications|T7 Fields consistent at an event|T8 Qualification schedule|T9 Qualification Matches per Team|T10 Ranking by average score|T11 Ranking tiebreakers|T12 Alliance formation|T13 Teams in Finals|T14 Finals schedule|T15 Skills Match schedule|T16 Skills Field modifications|T17 Event Skills rankings|T18 Global Skills rankings|T19 League Skills']];
@@ -527,7 +530,7 @@ setInterval(()=>{const els=document.querySelectorAll('[data-to-end]');if(!els.le
  if(over)setTimeout(renderBody,1500)},1000);
 function stats(){const m=new Map();for(const e of viol()){let s=m.get(e.team);if(!s)m.set(e.team,s={minor:0,major:0,disabled:0,note:0,list:[]});s[e.outcome]++;s.list.push(e)}return m}
 function warns(list){const out=[],per={},mt={};
- for(const e of list){if(e.outcome!=='minor')continue;for(const r of e.rules){const k=r+'\u0001'+(e.match||'one match');per[k]=(per[k]||0)+1;(mt[r]||(mt[r]=new Set())).add(e.match||e.id)}}
+ for(const e of list){if(e.outcome!=='minor')continue;for(const r of e.rules){if(e.match){const k=r+'\u0001'+e.match;per[k]=(per[k]||0)+1}(mt[r]||(mt[r]=new Set())).add(e.match||e.id)}}
  for(const k in per)if(per[k]>=2){const[r,mm]=k.split('\u0001');out.push(`${per[k]} Minors of &lt;${esc(r)}&gt; in ${esc(mm)}`)}
  for(const r in mt)if(mt[r].size>=3)out.push(`Minors of &lt;${esc(r)}&gt; in ${mt[r].size} matches`);return out}
 const usedRules=()=>[...new Set(viol().flatMap(e=>e.rules))].sort();
@@ -538,7 +541,7 @@ const fmtD=d=>{if(!d)return'No date';const x=new Date(d+'T12:00:00');return isNa
 /* ---------- markup ---------- */
 const WARN_ICON='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="currentColor" opacity=".2"/><path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v4" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="12" r=".9" fill="currentColor"/></svg>';
 function pips(s){if(!s)return'';let h='';for(let i=0;i<Math.min(s.minor,3);i++)h+='<i class="pip"></i>';if(s.minor>3)h+=`<em>+${s.minor-3}</em>`;for(let i=0;i<Math.min(s.major,2);i++)h+='<i class="pip mj"></i>';if(s.major>2)h+=`<em>+${s.major-2}</em>`;if(s.disabled)h+='<i class="pip ds"></i>';
- const t=[s.minor&&s.minor+' minor',s.major&&s.major+' major',s.disabled&&s.disabled+' disabled'].filter(Boolean).join(', ');return h?`<span class="pips" title="${t}" aria-label="${t}">${h}</span>`:''}
+ const t=[s.minor&&s.minor+' minor',s.major&&s.major+' major',s.disabled&&s.disabled+' disabled'].filter(Boolean).join(', ');return h?`<span class="pips" role="img" title="${t}" aria-label="${t}">${h}</span>`:''}
 const sumText=s=>s&&(s.minor||s.major||s.disabled)?[`${s.minor} Minor`,`${s.major} Major`].concat(s.disabled?[`${s.disabled} Disabled`]:[]).join(' · '):'Clean so far';
 const warnBox=w=>w.length?`<div class="warn">${WARN_ICON}<div>${w.map(x=>`<div>${x}</div>`).join('')}<small>Check that rule’s violation notes: repeated Minors can become a Major.</small></div></div>`:'';
 const rulesHtml=r=>r.map(c=>`<b class="rc">&lt;${esc(c)}&gt;</b>`).join(' ');
@@ -644,7 +647,7 @@ function renderSync(){const el=$('#sync'),ev=curEv();if(!el)return;let c='',t=''
  else if(!S.db){t='Connecting…';c='busy'}else if(!S.canWrite){t='View only';c='bad'}else if(S.pending>0||S.entPending){t=S.offline?'Offline, will sync':'Saving…';c='busy'}else if(S.entErr){t='Can’t reach saved data';c='bad'}else if(S.entStale){t='May be out of date';c='busy'}else t=WL[ev.where]+' · synced';
  el.className='sync '+c;el.innerHTML=t?`<i></i>${esc(t)}`:''}
 function renderHeader(){const ev=curEv();$('#evName').textContent=ev?ev.name:(S.waitCloud?'Loading…':'VEX Ref Log');$('#evMeta').textContent=ev?`${PROG[ev.program].label} · ${PROG[ev.program].game} · ${fmtD(ev.date)}`:(S.waitCloud?'Match anomaly log':'Pick an event to start');
- document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));renderSync()}
+ document.querySelectorAll('.tabs button').forEach(b=>{const on=b.dataset.tab===S.tab;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});renderSync()}
 function renderBody(){const ev=curEv(),v=V[S.tab],b=$('#body');if(!ev)return;if(b&&v.body)b.innerHTML=v.body(ev);if(v.after)v.after(ev)}
 function renderAll(){renderHeader();const ev=curEv(),key=S.tab+'|'+(ev?ev.where+ev.id+ev.program:'none');
  if(key!==shellKey){shellKey=key;const m=$('#main');
@@ -656,30 +659,57 @@ function setCur(id){const e=S.events.get(id);if(!e)return;S.cur=id;S.waitCloud=f
 const jump=id=>{const el=document.getElementById(id);if(el)el.scrollIntoView({block:'start'})};
 
 /* ---------- sheets & toasts ---------- */
-let lastFocus=null,tt=0;
-function sheet(html,mount,opt){opt=opt||{};lastFocus=document.activeElement;const c=$('#sheetCard');c.className='card2'+(opt.full?' full':'');c.innerHTML=(opt.noX?'':'<button type="button" class="sx" data-act="close" aria-label="Close">×</button>')+html;$('#sheet').hidden=false;document.body.style.overflow='hidden';c.scrollTop=0;if(mount)mount(c);
+let lastFocus=null,lastKey='',tt=0,sheetGuard=null;
+/* While a sheet or the rule viewer is open, the page behind is inert and Tab stays inside it. On close, focus
+   returns to the control that opened it, or to that control's redrawn twin if the list behind was re-rendered. */
+const focusKey=el=>{if(!el||el===document.body||!el.closest)return'';if(el.id)return'#'+CSS.escape(el.id);const d=el.dataset||{};return['act','id','t','m','o','k','tab','read','r','rv'].filter(x=>d[x]!=null).map(x=>`[data-${x}="${CSS.escape(d[x])}"]`).join('')};
+const shown=el=>!!el&&el.isConnected&&el.getClientRects().length>0;
+function refocus(el,key){if(!shown(el))el=key?[...document.querySelectorAll(key)].find(shown):null;if(el)el.focus({preventScroll:true});return!!el}
+const layers=()=>(!$('#sheet').hidden)+(!$('#ruleView').hidden);
+function modalSync(){const sh=$('#sheet'),rv=$('#ruleView'),open=layers()>0;for(const el of document.body.children)if(el!==sh&&el!==rv&&el.id!=='toast'&&el.id!=='upd')el.inert=open;sh.inert=!rv.hidden;document.body.style.overflow=open?'hidden':'';histSync()}
+const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+function trapTab(e){const top=!$('#ruleView').hidden?$('#rvCard'):!$('#sheet').hidden?$('#sheetCard'):null;if(!top)return;const f=[...top.querySelectorAll(FOCUSABLE)].filter(shown),a=document.activeElement,i=f.indexOf(a);if(!f.length)return;
+ if(e.shiftKey?i<=0:i===f.length-1||!top.contains(a)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}
+/* Phone Back closes the open sheet or rule viewer instead of leaving the app: each open layer owns one
+   history entry ({rl:depth}); closing a layer from the UI steps back over its entry. */
+const HIST=(()=>{try{return window.top===window&&!!history.pushState}catch(e){return false}})(),HID=uid();let hDepth=0,hTimer=0,popping=false;
+function histSync(){if(!HIST||popping)return;clearTimeout(hTimer);const n=layers();
+ if(n>hDepth){try{while(hDepth<n){history.pushState({rl:hDepth+1,id:HID},'');hDepth++}}catch(e){}}
+ else if(n<hDepth)hTimer=setTimeout(()=>{const k=hDepth-layers();if(k>0){hDepth-=k;history.go(-k)}},0)}
+addEventListener('popstate',e=>{const s=e.state,d=s&&s.id===HID?s.rl|0:0;if(d>=hDepth){hDepth=d;return}hDepth=d;popping=true;
+ try{if(layers()>d&&!$('#ruleView').hidden)closeRule();if(layers()>d&&!$('#sheet').hidden&&!(sheetGuard&&sheetGuard()))closeSheet()}finally{popping=false}histSync()});
+function sheet(html,mount,opt){opt=opt||{};if($('#sheet').hidden){lastFocus=document.activeElement;lastKey=focusKey(lastFocus)}sheetGuard=null;const c=$('#sheetCard');c.className='card2'+(opt.full?' full':'');c.innerHTML=(opt.noX?'':'<button type="button" class="sx" data-act="close" aria-label="Close">×</button>')+html;$('#sheet').hidden=false;modalSync();c.scrollTop=0;if(mount)mount(c);
  const h=c.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
-function closeSheet(){$('#sheet').hidden=true;$('#sheetCard').innerHTML='';document.body.style.overflow='';if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true})}
+function closeSheet(){$('#sheet').hidden=true;$('#sheetCard').innerHTML='';sheetGuard=null;modalSync();if($('#ruleView').hidden)refocus(lastFocus,lastKey);lastFocus=null;lastKey=''}
 function toast(msg,act){const el=$('#toast');el.innerHTML=`<span>${esc(msg)}</span>${act?`<button type="button" id="toastAct">${esc(act.label)}</button>`:''}`;el.hidden=false;if(act)$('#toastAct').onclick=()=>{el.hidden=true;act.fn()};clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},act?6500:2800)}
 function ask(title,msg,label){return new Promise(res=>sheet(`<h2 id="sheetTitle">${esc(title)}</h2><p>${esc(msg)}</p><div class="actions"><span class="sp"></span><button type="button" id="aNo">Cancel</button><button type="button" class="danger solid" id="aYes">${esc(label)}</button></div>`,c=>{c.querySelector('#aNo').onclick=()=>{closeSheet();res(false)};c.querySelector('#aYes').onclick=()=>{closeSheet();res(true)}}))}
 
 /* ---------- entry form ---------- */
 function openEntry(o){const ev=curEv();if(!ev){openEvents();return}if(!writable(ev)){toast('This event is view-only for you');return}
- const P=PROG[ev.program],RM=ruleMap(ev),old=o.id?S.entries.find(x=>x.id===o.id):null;if(o.id&&!old)return;
+ const P=PROG[ev.program],RM=ruleMap(ev),evId=ev.id,old=o.id?S.entries.find(x=>x.id===o.id):null;if(o.id&&!old)return;
  const e=old?{...old,rules:old.rules.slice()}:{id:uid(),kind:'entry',team:o.team||'',match:o.match||'',outcome:o.outcome||'minor',affecting:false,rules:[],notes:'',ref:prefs.ref||'',at:Date.now()};const sel=e.rules;
  sheet(`<form id="entForm" novalidate><div class="fhead"><h2 id="sheetTitle">${old?'Edit entry':'New entry'}</h2><button type="button" class="sx" data-act="close" aria-label="Close">×</button></div><div class="fbody">
- <div class="pair"><label>Team<input id="fTeam" list="dlT" autocomplete="off" autocapitalize="characters" value="${esc(e.team)}" placeholder="1121A" maxlength="10"></label><label><span class="lt2">Match <span class="opt">optional</span></span><input id="fMatch" list="dlM" autocomplete="off" autocapitalize="characters" value="${esc(e.match)}" placeholder="Q12" maxlength="20"></label></div>
+ <div class="pair"><label>Team<input id="fTeam" list="dlT" autocomplete="off" autocapitalize="characters" enterkeyhint="next" value="${esc(e.team)}" placeholder="1121A" maxlength="10"></label><label><span class="lt2">Match <span class="opt">optional</span></span><input id="fMatch" list="dlM" autocomplete="off" autocapitalize="characters" enterkeyhint="next" value="${esc(e.match)}" placeholder="Q12" maxlength="20"></label></div>
  <datalist id="dlT">${allTeams(ev).map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist><datalist id="dlM"></datalist><div id="fCtx" class="ctx"></div>
  <fieldset class="outs"><legend>Outcome</legend>${OUTS.map(x=>`<label><input type="radio" name="fOut" value="${x}"${x===e.outcome?' checked':''}><span class="o-${x}">${OL[x]}</span></label>`).join('')}</fieldset>
  <label class="chk" id="fAffW"><input type="checkbox" id="fAff"${e.affecting?' checked':''}> Match affecting: it changed who won</label>
  <div class="lbl">Rules <span class="opt" id="fNeed"></span></div><div id="fSel" class="chips"></div><div id="fPicks" class="chips"></div>
  <input id="fRuleQ" type="search" placeholder="Search rules: SG6, holding, expansion" aria-label="Search rules" autocomplete="off"><div id="fRes" class="rres"></div>
  <label>Notes<textarea id="fNotes" rows="3" maxlength="600" placeholder="What happened and where on the field">${esc(e.notes)}</textarea></label>
- ${e.ref?`<div class="byline" id="fRefLine">Logged by <b>${esc(e.ref)}</b><button type="button" class="linkb" id="fRefBtn">Change</button></div>`:''}<label id="fRefW"${e.ref?' hidden':''}>Your name<input id="fRef" value="${esc(e.ref)}" maxlength="40" placeholder="So co-referees know who logged it" autocomplete="name"></label><p class="err" id="fErr" role="alert"></p>
+ ${e.ref?`<div class="byline" id="fRefLine">Logged by <b>${esc(e.ref)}</b><button type="button" class="linkb" id="fRefBtn">Change</button></div>`:''}<label id="fRefW"${e.ref?' hidden':''}>Your name<input id="fRef" value="${esc(e.ref)}" maxlength="40" placeholder="So co-referees know who logged it" autocomplete="name"></label><div id="fConf" role="alert"></div><p class="err" id="fErr" role="alert"></p>
  </div><div class="ffoot">${old?'<button type="button" class="danger" id="fDel">Delete</button>':''}<span class="sp"></span><button type="button" data-act="close">Cancel</button><button class="primary" type="submit">${old?'Save changes':'Save entry'}</button></div></form>`,c=>{
   const rb=c.querySelector('#fRefBtn');if(rb)rb.onclick=()=>{c.querySelector('#fRefLine').hidden=true;c.querySelector('#fRefW').hidden=false;c.querySelector('#fRef').focus()};
   const q=s=>c.querySelector(s),out=()=>(q('input[name=fOut]:checked')||{}).value||'note';
+  const mOf=()=>{const v=q('#fMatch').value.toUpperCase().replace(/\s+/g,''),m=ev.matches.find(x=>x.label.replace(/\s+/g,'')===v);return m?m.label:v};
+  const GONE='This event was deleted by another referee — copy your notes.',sig=()=>JSON.stringify([q('#fTeam').value,q('#fMatch').value,out(),q('#fAff').checked,sel,q('#fNotes').value,q('#fRef').value]);
+  /* Another referee may change or delete this entry while the form is open: on save, compare with the version the form started from. */
+  const vsig=x=>x?JSON.stringify([x.team,x.match,x.outcome,x.affecting,x.rules,x.notes,x.ref]):'';let base=old,asked=false;
+  const ver=x=>`<div class="ent"><span class="l1"><span class="tag t-${x.outcome}">${OL[x.outcome]}</span>${x.affecting?'<span class="aff">Match affecting</span>':''}${rulesHtml(x.rules)}</span>${x.notes?`<span class="nt">${esc(x.notes)}</span>`:''}<span class="meta">${[esc(x.team),esc(x.match),esc(x.ref)].filter(Boolean).join(' · ')}</span></div>`;
+  const panel=(k,x)=>{asked=k==='discard';const box=q('#fConf'),B=(v,l,cl)=>`<button type="button"${cl?` class="${cl}"`:''} data-conf="${v}">${l}</button>`;if(!k){box.innerHTML='';return}
+   box.innerHTML=`<div class="warn">${WARN_ICON}<div>${k==='discard'?`<b>Discard this entry?</b> What you typed hasn’t been saved.<div class="actions">${B('keep','Keep editing')}${B('discard','Discard','danger')}</div>`:k==='deleted'?`<b>Deleted by another referee — save it again?</b><div class="actions">${B('discard','Discard','danger')}${B('mine','Save it again','primary')}</div>`
+    :`<b>Another referee changed this entry while you had it open.</b> Their version:${ver(x)}<div class="actions">${B('theirs','Keep theirs')}${B('mine','Save mine','primary')}</div>`}</div></div>`;box.firstChild.scrollIntoView({block:'nearest'});box.querySelector('[data-conf]').focus({preventScroll:true})};
+  const conf=k=>{if(k==='keep')panel('');else if(k==='discard')closeSheet();else if(k==='theirs'){closeSheet();toast('Kept the other referee’s version')}else if(k==='mine'){base=S.cur===evId&&S.entries.find(x=>x.id===e.id)||null;panel('');save()}};
   const picks=()=>{const cnt={};viol().forEach(x=>x.rules.forEach(r=>cnt[r]=(cnt[r]||0)+1));const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,6);for(const r of P.picks)if(top.length<8&&!top.includes(r))top.push(r);return top};
   const lab=r=>(RM.get(r)||{}).label||'';
   const draw=()=>{q('#fSel').innerHTML=sel.map(r=>`<button type="button" class="chip on" data-r="${esc(r)}" aria-label="Remove rule ${esc(r)}">&lt;${esc(r)}&gt; <span class="lab">${esc(lab(r))}</span> ×</button>`).join('')+(sel.length?`<div class="rread">${sel.map(r=>`<button type="button" class="linkb" data-read="${esc(r)}">Read &lt;${esc(r)}&gt;</button>`).join('')}</div>`:'');
@@ -688,30 +718,35 @@ function openEntry(o){const ev=curEv();if(!ev){openEvents();return}if(!writable(
    let h=rulesFor(ev).filter(r=>!sel.includes(r.code)&&(r.code.toLowerCase().startsWith(l)||r.label.toLowerCase().includes(l)||rulePreview(ev.program,r.code).toLowerCase().includes(l))).slice(0,8).map(r=>`<div class="rr"><button type="button" data-r="${esc(r.code)}"><b class="rc">&lt;${esc(r.code)}&gt;</b><span>${esc(r.label)}</span></button>${r.custom?'':`<button type="button" class="rd" data-read="${esc(r.code)}" aria-label="Read rule ${esc(r.code)}">Read</button>`}</div>`).join('');
    const code=raw.toUpperCase();if(/^[A-Z]{1,5}\d{1,2}[A-Z]?$/.test(code)&&!RM.has(code)&&!sel.includes(code))h+=`<button type="button" data-r="${esc(code)}"><b class="rc">&lt;${esc(code)}&gt;</b><span>Use this code (not in the list)</span></button>`;
    q('#fRes').innerHTML=h||'<p class="none">No rule found.</p>'};
-  const ctx=()=>{const t=q('#fTeam').value.trim().toUpperCase(),mv=q('#fMatch').value.trim().toUpperCase();const ms=ev.matches.filter(m=>m.red.includes(t)||m.blue.includes(t));
+  const ctx=()=>{const t=q('#fTeam').value.toUpperCase().replace(/\s+/g,''),mv=mOf();const ms=ev.matches.filter(m=>m.red.includes(t)||m.blue.includes(t));
    q('#dlM').innerHTML=(ms.length?ms:ev.matches).map(m=>`<option value="${esc(m.label)}"></option>`).join('');if(!t){q('#fCtx').innerHTML='';return}
    const s=stats().get(t),list=s?s.list.filter(x=>x.id!==e.id):[],byR={};list.forEach(x=>{if(x.outcome==='minor')x.rules.forEach(r=>byR[r]=(byR[r]||0)+1)});
    const parts=Object.entries(byR).map(([r,n])=>`&lt;${esc(r)}&gt;${n>1?' ×'+n:''}`),mi=list.filter(x=>x.outcome==='minor').length,ma=list.filter(x=>x.outcome==='major').length;
    const w=warns(list.concat([{...e,team:t,match:mv,outcome:out(),rules:sel.slice()}]));
    q('#fCtx').innerHTML=`<b>${esc(t)}</b> ${allTeams(ev).includes(t)?'':'<span class="new">(new team) </span>'}so far: ${mi} Minor${parts.length?' ('+parts.join(', ')+')':''} · ${ma} Major${warnBox(w)}`};
-  c.addEventListener('click',ev2=>{const rd=ev2.target.closest('[data-read]');if(rd){const r=rd.dataset.read;openRule(r,{picked:sel.includes(r),onPick:()=>{const i=sel.indexOf(r);if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(r);q('#fRuleQ').value='';q('#fRes').innerHTML='';draw()}});return}const b=ev2.target.closest('[data-r]');if(!b)return;const r=b.dataset.r,i=sel.indexOf(r);if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(r);q('#fRuleQ').value='';q('#fRes').innerHTML='';draw()});
+  q('#entForm').addEventListener('click',ev2=>{const cf=ev2.target.closest('[data-conf]');if(cf){conf(cf.dataset.conf);return}const rd=ev2.target.closest('[data-read]');if(rd){const r=rd.dataset.read;openRule(r,{picked:sel.includes(r),onPick:()=>{const i=sel.indexOf(r);if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(r);q('#fRuleQ').value='';q('#fRes').innerHTML='';draw()}});return}const b=ev2.target.closest('[data-r]');if(!b)return;const r=b.dataset.r,i=sel.indexOf(r);if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(r);q('#fRuleQ').value='';q('#fRes').innerHTML='';draw()});
   q('#fRuleQ').addEventListener('input',search);
   q('#fRuleQ').addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();const b=q('#fRes [data-r]');if(b)b.click()}});
+  for(const[a,b]of[['#fTeam','#fMatch'],['#fMatch','#fRuleQ']])q(a).addEventListener('keydown',k=>{if(k.key==='Enter'&&!k.isComposing){k.preventDefault();q(b).focus()}});
   q('#fTeam').addEventListener('input',ctx);q('#fMatch').addEventListener('input',ctx);c.querySelectorAll('input[name=fOut]').forEach(r=>r.addEventListener('change',draw));
-  if(old)q('#fDel').onclick=()=>{const keep={...old};removeEntry(old.id);closeSheet();toast(`Deleted ${OL[keep.outcome]} for ${keep.team}`,{label:'Undo',fn:()=>persistEntry(keep)})};
-  q('#entForm').onsubmit=s=>{s.preventDefault();const t=q('#fTeam').value.trim().toUpperCase().replace(/\s+/g,''),o=out(),err=m=>{q('#fErr').textContent=m};
+  if(old)q('#fDel').onclick=()=>{if(!S.events.has(evId)){q('#fErr').textContent=GONE;return}const keep={...(S.cur===evId&&S.entries.find(x=>x.id===old.id)||old)};removeEntry(old.id,evId);closeSheet();toast(`Deleted ${OL[keep.outcome]} for ${keep.team}`,{label:'Undo',fn:()=>{persistEntry(keep,evId);renderAll()}})};
+  const save=()=>{const t=q('#fTeam').value.trim().toUpperCase().replace(/\s+/g,''),o=out(),err=m=>{q('#fErr').textContent=m};err('');
    if(!t)return err('Enter a team number.');if((o==='minor'||o==='major')&&!sel.length)return err('Add the rule you cited. Minor and Major violations need a rule number.');
-   const ref=q('#fRef').value.trim(),was=prefs.ref;prefs.ref=ref;savePrefs();if(ref!==was)beatNow();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
-   persistEntry({...e,team:t,match:q('#fMatch').value.trim().toUpperCase(),outcome:o,affecting:o==='major'&&q('#fAff').checked,rules:sel.slice(),notes:q('#fNotes').value.trim(),ref,at:old?old.at:Date.now()});closeSheet();toast(`${old?'Updated':'Logged'} ${OL[o]} for ${t}`)};
-  draw();if(!e.team)setTimeout(()=>q('#fTeam').focus(),30)},{full:true,noX:true})}
+   if(!S.events.has(evId))return err(GONE);if(old&&S.cur===evId){const cur=S.entries.find(x=>x.id===e.id)||null;if(vsig(cur)!==vsig(base))return panel(cur?'changed':'deleted',cur)}
+   const ref=q('#fRef').value.trim();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+   if(persistEntry({...e,team:t,match:mOf(),outcome:o,affecting:o==='major'&&q('#fAff').checked,rules:sel.slice(),notes:q('#fNotes').value.trim(),ref,at:old?old.at:Date.now()},evId)===false)return err(GONE);
+   if((!old||ref!==e.ref)&&ref!==(prefs.ref||'')){prefs.ref=ref;savePrefs();beatNow()}/* editing a co-referee's entry keeps your own name */
+   renderAll();closeSheet();toast(`${old?'Updated':'Logged'} ${OL[o]} for ${t}`)};
+  q('#entForm').onsubmit=s=>{s.preventDefault();save()};
+  draw();const sig0=sig();sheetGuard=()=>{if(asked||sig()===sig0)return false;panel('discard');return true};if(!e.team)setTimeout(()=>q('#fTeam').focus(),30)},{full:true,noX:true})}
 function setAuton(mid,patch){const ev=curEv();if(!writable(ev)){toast('This event is view-only for you');return}const m=ev.matches.find(x=>x.id===mid);if(!m)return;
  const a=autonFor(m)||{id:'auton-'+m.id,kind:'auton',matchId:m.id,match:m.label,bonus:'',awpRed:false,awpBlue:false,at:Date.now()};persistEntry({...a,...patch,match:m.label})}
 
 /* ---------- events ---------- */
 function whereRadios(){const cloud=!!S.db&&S.canWrite;return `<fieldset class="where"><legend>Keep it</legend>${cloud?`<label class="rad"><input type="radio" name="nWhere" value="shared" checked><span><b>Shared</b>Anyone you share this page with sees it live. People with edit access can log entries.</span></label>${S.uid?'<label class="rad"><input type="radio" name="nWhere" value="mine"><span><b>Only you</b>Saved to your account, on any device.</span></label>':''}`:''}<label class="rad"><input type="radio" name="nWhere" value="device"${cloud?'':' checked'}><span><b>This device</b>Stays in this browser. Works without signing in.</span></label></fieldset>`}
 function pickerHtml(start){const evs=[...S.events.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created),cp=(curEv()||{}).program||prefs.reProg||'V5RC';
- return `${evs.length?'<h3>Your events</h3>':''}<div class="evlist">${evs.map(e=>`<button class="evitem${e.id===S.cur?' cur':''}" data-act="pickEv" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span>${PROG[e.program].label} · ${fmtD(e.date)} · ${WL[e.where]}</span></button>`).join('')}</div>
- ${roomsOn()?'<h3>Join a shared event</h3><form id="joinF" class="row"><label class="grow">Event code<input id="jCode" placeholder="ABCD-EF23" autocomplete="off" autocapitalize="characters" maxlength="12"></label><button class="primary">Join</button></form><p class="err" id="jErr" role="alert"></p>':''}
+ return `${evs.length?'<h3>Your events</h3>':''}<div class="evlist">${evs.map(e=>`<button class="evitem${e.id===S.cur?' cur':''}" data-act="pickEv" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span>${PROG[e.program].label} · ${esc(fmtD(e.date))} · ${WL[e.where]}</span></button>`).join('')}</div>
+ ${roomsOn()?'<h3>Join a shared event</h3><form id="joinF" class="row"><label class="grow">Event code<input id="jCode" placeholder="ABCD-EF23 or invite link" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="primary">Join</button></form><p class="err" id="jErr" role="alert"></p>':''}
  <h3>VEX Events</h3><div id="reBrowse"></div>
  <details class="adv"><summary>Set up an event by hand</summary><p class="hint">For scrimmages, practice nights, league sessions and anything not on VEX Events.</p><form id="newEv" class="grid2"><label>Name<input id="nName" required maxlength="80" placeholder="Saturday scrimmage"></label><label>Program<select id="nProg">${Object.entries(PROG).map(([k,p])=>`<option value="${k}"${k===cp?' selected':''}>${p.long}</option>`).join('')}</select></label><label>Date<input id="nDate" type="date" value="${today()}"></label><label><span class="lt2">VEX Events SKU <span class="opt">optional</span></span><input id="nSku" maxlength="40"></label>
  ${whereRadios()}
@@ -935,7 +970,8 @@ function watchRoom(code){if(!S.fb||roomSubs.has(code))return;
    if(code===S.cur)S.waitCloud=false;rebuildEvents();renderAll()},
   err=>{S.fbErr=String((err&&err.code)||'error');if(code===S.cur)S.waitCloud=false;rebuildEvents();renderAll()}))}
 function forgetRoom(code){prefs.rooms=myRooms().filter(c=>c!==code);savePrefs();const u=roomSubs.get(code);if(u){roomSubs.delete(code);u()}cloudEv.room.delete(code)}
-async function joinRoom(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z2-9]{8}$/.test(code))return'Event codes are 8 letters and numbers, like ABCD-EF23.';
+async function joinRoom(raw){const s=String(raw||'').toUpperCase(),j=/JOIN[=-]([A-Z0-9]{4}-?[A-Z0-9]{4})(?![A-Z0-9])/.exec(s),all=s.replace(/[^A-Z0-9]/g,''),w=/(?:^|[^A-Z0-9])([A-Z2-9]{4}-?[A-Z2-9]{4})(?![A-Z0-9])/.exec(s);
+ const code=(j?j[1]:all.length===8?all:w?w[1]:all).replace(/-/g,'');if(!/^[A-Z2-9]{8}$/.test(code))return'Event codes are 8 letters and numbers, like ABCD-EF23. You can also paste the invite link.';
  if(!S.fb)return S.fbErr?`Live sharing couldn’t start (${S.fbErr}).`:'Live sharing is still connecting. Try again in a moment.';
  if(!cloudEv.room.has(code)){try{const x=await S.fb.doc('rooms/'+code).get();if(!x.exists)return'No shared event has that code.'}catch(e){return'Couldn’t check that code. Check your connection.'}}
  if(!myRooms().includes(code)){prefs.rooms=myRooms().concat(code);savePrefs()}
@@ -969,7 +1005,12 @@ addEventListener('appinstalled',()=>{installEvt=null;if(S.tab==='event'){shellKe
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 function installCard(){if(inClaude||standalone())return'';const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  return `<section class="card"><h2>Put it on your home screen</h2><p class="hint">It opens full screen like an app, works with no signal, and updates itself whenever you’re online.</p>${installEvt?'<div class="actions"><button class="primary" data-act="install">Install app</button></div>':`<p class="hint">${ios?'In Safari, tap the Share button, then <b>Add to Home Screen</b>.':'Open your browser’s menu and choose <b>Install app</b> or <b>Add to Home Screen</b>.'}</p>`}</section>`}
-if('serviceWorker' in navigator&&!inClaude&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+if('serviceWorker' in navigator&&!inClaude&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+ /* sw.js serves the saved copy at once and checks for a newer one in the background. When a newer app is saved
+    it says so here; offer a reload but never force one (it could be mid-match). Open pages ask every few minutes. */
+ const swc=navigator.serviceWorker;let swAt=Date.now();
+ swc.addEventListener('message',e=>{const u=$('#upd');if(!e.data||e.data.type!=='reflog-update'||u.firstChild)return;u.innerHTML='<button type="button" class="upd" id="updGo">Update ready · <b>Reload</b></button>';$('#updGo').onclick=()=>location.reload()});swc.startMessages();
+ const swCheck=()=>{const c=swc.controller;if(c&&!document.hidden&&Date.now()-swAt>6e4){swAt=Date.now();c.postMessage({type:'reflog-check'})}};setInterval(swCheck,3e5);document.addEventListener('visibilitychange',swCheck)}
 
 /* ---------- official rule text ----------
    The wording belongs to VEX Robotics and is not stored in this app. Each rule is read
@@ -996,9 +1037,9 @@ const RSUM={
   GG3:'Robots arrive ready to play (batteries and air charged) and are placed promptly. A robot not placed before the start sits out that match.|Possible <G1> and/or removal from the match',
   GG4:'Drive Team Members keep out of the field and off robots, field elements and Scoring Objects. Exceptions: match loading, and before the robot moves, powering on, plugging in or starting a program.|',
   GG5:'Replays are rare. The Event Partner and Head Referee must both agree, for things like serious field faults or misapplied rules. One robot’s connection or control trouble never qualifies.|',
-  GG6:'A DQ zeroes that team for the match. In quals the other alliance may still win; in elims one DQ costs the whole alliance the match.|Zero score and zero Win, Autonomous Win, Autonomous and Strength of Schedule Points',
+  GG6:'A DQ zeroes only that team in quals: its partner keeps the result, and opponents get a win if the DQ’d team’s alliance won or tied. In elims, one DQ loses the match for the whole alliance.|Zero score and zero Win, Autonomous Win, Autonomous and Strength of Schedule Points',
   GG7:'Each elimination alliance gets one 3-minute time-out, called between matches and used before its next match. None in quals, during a match, during another alliance’s match, or after elimination.|',
-  GG8:'Robots may not intentionally drop parts or leave mechanisms on the field.|Minor or Major; check the rule’s notes for which',
+  GG8:'Never deliberately shed parts or leave a mechanism on the field. A part that comes off by accident stops counting as robot for contact, scoring and size checks.|Accidental detachment (like a wheel falling off) is a Minor. Majors should be rare, since no robot should be built to drop parts on purpose',
   GG9:'No intentionally grabbing, hooking or tangling with field elements, including designs that clamp one from several sides. An accidental snag freed right away with no effect on the match isn’t a violation.|',
   GG10:'Red may choose to set up last in quals and elims. Once placed, robots shouldn’t be moved; if one team repositions, the other alliance may too.|',
   GG11:'Connect the V5 Controller to the field before the match and keep it connected until you’re told to collect robots. A brief disconnect is only for troubleshooting with event staff.|',
@@ -1007,29 +1048,29 @@ const RSUM={
   GG14:'Don’t try to damage, tip or entangle opponents; incidental contact is part of the game. Robots should be built to stay upright under light contact.|Intentional or egregious cases can be a Major, even if not match affecting. Repeats may also be <G1> or <S1>',
   GG15:'If a call between a defensive and an offensive robot is genuinely unclear, give the benefit of the doubt to the offensive robot. It’s a last resort, and it applies in autonomous too.|',
   GG16:'You can’t force an opponent into breaking a rule. Their violation is excused and the forcing team is penalized instead.|Minor; Major if it changes the match in the forcing team’s favor',
-  GG17:'No trapping or holding an opponent for more than about 3 seconds in driver control. The count pauses once the robots are roughly 2 feet apart.|',
+  GG17:'In driver control, don’t Hold (trap, pin or lift) an opponent past the referee’s 3-count. The count pauses when robots are 2 ft apart or either moves 2 ft; re-holding within a 5-count resumes the old count.|Only time past the 3-count counts; judge match effect from the extra time and both robots’ play. <GG15> may apply',
   GG18:'Using Scoring Objects to do something a robot isn’t allowed to do is judged as if the robot did it.|',
   SC1:'Scores are final 5 seconds after the match ends, or when everything has stopped if sooner. That’s a grace period, not extra play time. Referees avoid touching objects while scoring.|A robot built to exploit the grace period is a Minor; movement after the match doesn’t score',
   SC2:'A Pin is Placed when it’s partly inside a Goal, or inside a Cup that holds a Placed Pin, with at most one Pin Half per section. A Cup counts when a Placed Pin sits partly inside it.|',
-  SC3:'Each visible Pin Half scores for the alliance of its color; yellow halves score only for the alliance that has claimed them. Halves hidden inside a Goal or an opaque Cup don’t score.|',
+  SC3:'Visible Pin Halves on a Placed Pin score for their color’s alliance; yellow halves score only for the alliance that owns them (<SC5>). A half even partly nested in a Goal or a Cup’s opaque half is hidden.|',
   SC4:'A Toggle is claimed for a color only when it’s fully seated against its perimeter mounts and no robot is touching it. Otherwise it’s neutral, and no one gets that quadrant’s yellow Pin Halves.|',
-  SC5:'Yellow Pin Halves score for the alliance whose color the quadrant’s Toggle shows, or for the side with more robots in the Midfield at the end. A tie, or a yellow Toggle, gives no points.|',
+  SC5:'Quadrant Goal yellow halves go to the alliance whose color that quadrant’s Toggle shows; Midfield Goal yellow halves go to the alliance with more robots ending in the Midfield. Yellow Toggle or a tie: no points.|',
   SC6:'A robot ends in the Midfield if any part of it is inside the Midfield’s space when the match ends.|',
-  SC7:'Any autonomous violation, Minor or Major, gives the Autonomous Bonus to the other alliance. If both alliances violate, no one gets it.|Opponents automatically get the Autonomous Bonus',
-  SC8:'An alliance earns the Autonomous Win Point by ending autonomous with enough scored Pin Halves and enough Goals holding several, no violations, and neither robot touching the perimeter. Some higher-level events require more.|',
-  SG1:'At the start, each robot fits in an 18" cube, is still, is on its alliance’s side, touches at most one preload, and isn’t touching Goals, loaders, Toggles or other robots.|Minor. The robot is removed and sits out that match, but isn’t disqualified',
+  SC7:'The Bonus is settled when autonomous ends; Midfield endings and Midfield yellow ownership don’t count then. A tie, even 0–0, gives each alliance 6 points. Any autonomous violation hands the Bonus to the opponents; if both violate, no Bonus.|Opponents automatically get the Autonomous Bonus. VEX U differs: see <VUG5>',
+  SC8:'End autonomous with no violations, neither robot touching the perimeter, at least 6 scored Pin Halves and 2 Goals with 2+ halves each (Quadrants across the line don’t count). Worlds-qualifying events: 7 halves, 3 Goals. VEX U: <VUG6>.|',
+  SG1:'Pre-match, each robot fits an 18" cube, is still, touches tiles and perimeter on its side of the Autonomous Line, has its own Quadrant, and touches only one Preload: no Goal, Loader, Load Zone, Toggle or robot.|Minor. The robot is removed and sits out that match, but isn’t disqualified. VEX U sizes: <VUG1>',
   SG2:'Robots may expand during the match but must always fit inside a 24" × 24" footprint, even while raising mechanisms, and the team must be able to show it.|Incidental cases are Minor; repeats become a Major only in extreme circumstances',
   SG3:'After the start, robots may grow taller, but every part must stay under a 50" height limit.|',
   SG4:'Don’t intentionally take Scoring Objects off the field; one resting on the perimeter counts as off. Objects that leave by accident are put back nearby, and a slow return doesn’t affect the match.|Usually Minor; blatant or match-affecting cases can be a Major',
   SG5:'Before the match, each robot’s preload Pin touches a robot of its alliance and nothing else: no other preloads, Scoring Objects, Goals, loaders, Load Zones or Toggles.|Handled under <SG1>',
   SG6:'A robot may control only one Pin and one Cup at a time. With extras, it must stop and drop them, or if it can’t, return to a legal starting position.|While over the limit it can’t earn Midfield endgame points or interact with Toggles, Goals or Scoring Objects',
-  SG7:'During autonomous, don’t touch foam, Scoring Objects or field elements on the opponents’ side of the Autonomous Line, and don’t play mainly to disrupt opponents.|Any violation gives the opponents the Autonomous Bonus and Win Point (unless they also violated). Intentional or egregious cases are a Major and should be a DQ',
+  SG7:'During autonomous, don’t touch tiles, Scoring Objects or field elements across the Autonomous Line, push objects over it, or play to disrupt opponents. Objects starting on the line are shared.|Bonus to opponents. Touching Scoring Objects across the line, or an opponent not engaging the line or Midfield, adds the Win Point unless they also violated. Intentional: Major and DQ',
   SG8:'Either alliance may enter the Midfield or go for the objects on the Autonomous Line, accepting that opponents can too. Reckless play meant to damage, tip, trap or draw penalties is banned.|',
   SG9:'Don’t touch, add to or take from the opponents’ colored Goals, directly or indirectly (such as blocking one or pushing an opponent into it). Clearing your own alliance’s Goal is fine.|Incidental contact is usually Minor. Intentional or strategic cases, or adding or removing placed objects, are Major. Repeated Minors can escalate',
-  SG10:'Don’t knock or lift Placed Pins out of neutral Goals, directly or by pushing opponents into them.|Minor or Major; intentional or strategic cases are Major. Match affecting is judged by the points removed',
+  SG10:'Don’t remove Placed objects from neutral Goals by lifting, knocking or pushing an opponent into them, including Pins your own alliance placed. Pulling back a failed placement attempt is fine.|Intentional, strategic or egregious: Major. Match affecting if taking 10 per Pin (50 for 4+ in one interaction) off the offender’s score would flip the result. Repeated Minors can escalate',
   SG11:'Drive Team Members load only into their own alliance’s loaders, only in driver control, through the top or back. Keep hands off the loader’s underside and never pull on the perimeter.|Unsafe or excessive handling may be <S1> and/or <G1>',
   SG12:'In Endgame, robots may not place Scoring Objects on the Midfield Goal. Incidental damage from opponents while in the Midfield is allowed; intentional damage isn’t.|Usually Minor; repeated Minors can escalate. Match affecting if it changes the result',
-  SG13:'In driver control, don’t contact protected opponents. Only pass briefly through the opposing Load Zones, don’t let objects pile up there, and don’t add to or take from their loaders.|Egregious cases are Major; repeated Minors can escalate'},
+  SG13:'In driver control, opponents can’t contact, even indirectly, a robot partly inside its own Load Zone. In an opposing Load Zone only pass through or briefly grab an object; don’t pile objects there or load or unload their Loaders.|Egregious cases are Major; repeated Minors can escalate'},
  'Level Up':{
   S1:'Robots and how they’re driven must be safe and must not damage the field or Scoring Objects. Drive team members never step onto the field, even during setup.|Disable and/or DQ at the Head Referee’s discretion; re-inspection before playing again',
   S2:'Every student needs a responsible adult at the event for its whole length, and that adult follows the rules too.|Can mean removal from the event',
@@ -1042,13 +1083,13 @@ const RSUM={
   GG1:'Only the team’s two drivers and one loader are in the Driver Station during a match, with no active communication or audio devices. Others may cheer but not coach.|Can be a Major, even if not score affecting',
   GG2:'Each team’s robot must be at the Driver Station or on the field for its assigned match, even if it can’t run, or the team is a no-show.|The no-show team scores 0 for that match; its partner still plays and scores',
   GG3:'Robots arrive ready to play and are placed promptly. A robot not placed before the start sits out that match.|Possible <G1> and/or removal from the match',
-  GG4:'Drivers don’t intentionally touch the field, robots or Scoring Objects during a match except where a rule allows it, and they stay out of the field.|',
+  GG4:'Drive Team Members, including the Loader, don’t intentionally touch the field, robots or Scoring Objects during a match, or reach into the field, except where a rule allows it (<GG10>, <SG7>, <RSC5>).|',
   GG5:'Replays are rare and need both the Event Partner and Head Referee to agree, for extreme cases such as field faults or objects not reset.|',
   GG6:'A DQ zeroes the team: in qualification matches its partner still scores, in Finals the whole alliance scores 0, and a DQ’d Skills run scores 0.|',
   GG7:'VIQRC tournaments have no time-outs.|',
-  GG8:'Robots may not intentionally drop parts or leave mechanisms on the field. Parts that fall off by accident can stay, or a drive team member can collect them during a reset.|',
+  GG8:'Never deliberately shed parts or leave a mechanism on the field. Pieces that fall off by accident no longer count as robot; leave them, or a drive team member can collect them during a <GG10> reset.|',
   GG9:'Robots must not damage the field or its elements (anything needing repair before the next match). Teams answer for their robot at all times, especially around Goals.|Accidental damage is usually Minor; egregious, intentional or repeated damage can be a Major',
-  GG10:'With the Head Referee’s OK, a team may reset a stuck, tipped or broken robot mid-match; any Scoring Objects it holds are taken out of play. Repairs are fine, but no adding or swapping parts.|Minor or Major if used strategically',
+  GG10:'With the Head Referee’s OK (controller set down), a stuck, tipped or broken robot may be reset to a legal start position, with no new Preload. Bean Bags it was controlling leave play. Repairs are fine; no new or swapped parts.|Minor or Major if used strategically',
   GG11:'Two drivers share the match and switch between 0:35 and 0:25 left. No driver drives for more than 35 seconds, and the first driver lets go once they switch.|At least a Minor; can be a Major, for example if points are scored past 35 seconds of driving',
   GG12:'No robot movement or driver input before the timer starts or after it hits 0:00. Scoring from motion after the buzzer doesn’t count.|Minor',
   GG13:'To end a match early, both teams stop their robots and set controllers down where the referee can see. The referee then ends the match and scores it.|',
@@ -1056,15 +1097,15 @@ const RSUM={
   SC1:'Score only after the match ends and everything has stopped. Avoid touching robots or Scoring Objects; anything that must be moved needs team and Head Referee agreement and is recorded first.|',
   SC2:'The Head Referee scores by sight; staff don’t review videos or photos. Only drive team members, not adults, raise score questions.|',
   SC3:'A Bean Bag scores in a floor goal when it’s fully inside the zone, no robot is touching it, and it’s yellow or matches the goal’s color.|',
-  SC4:'A Bean Bag scores on a goal level when it’s yellow or the goal’s color, rests on that level or on another scored bag, touches no robot, and is on the field.|',
-  SC5:'Only yellow Bean Bags score on the L4 Goal: resting on its top surface, directly or on a scored bag, with no robot touching.|',
-  SG1:'At the start, a robot fits the size limit, sits in its start zone touching only the floor, perimeter and its preload, stays still until the timer starts, and matches how it was inspected.|Usually a Minor. The robot is removed until fixed; usually not a DQ',
+  SC4:'A Bean Bag scores on L1–L3 if it’s yellow or the Goal’s color, touches that level’s surface or is stacked on a bag that does, and touches no robot or anything outside the field. Only its highest level counts.|',
+  SC5:'Only yellow Bean Bags score on the L4 Goal: touching its surface or stacked on a bag that does, with no robot touching it.|',
+  SG1:'Pre-match, a robot fits 11" × 20" × 15", sits in a start position touching only the floor, perimeter and its Preload, stays still until the timer starts (pneumatic pre-charging aside), and matches an inspected configuration.|Usually not a DQ: the robot is removed, gets a Minor and sits out that match',
   SG2:'Robots stay inside an 11" × 24" footprint throughout the match, even when extended, and the team must be able to show it.|',
   SG3:'After the start, robots may extend upward without limit. The 15" height limit applies only at the start.|',
-  SG4:'Bean Bags that leave the field stay out. One that was leaving but got deflected back still counts as out, and the Head Referee removes it.|',
+  SG4:'Bean Bags that leave the field stay out, even if deflected back (the Head Referee removes them). One resting on the perimeter is still in unless it touches something outside; one inside the Pyramid Goal structure is out.|',
   SG5:'Each robot starts with one yellow preload Bean Bag that touches only that robot, not field elements (other than the floor), goals or other Scoring Objects.|',
-  SG6:'A robot may control only one Bean Bag at a time. With extras, it stops and removes them. Brief contact that barely moves a bag is fine.|',
-  SG7:'Load one Bean Bag at a time, only into your color’s Load Zone and only when no other bag is in it. Robots can’t touch a bag a person is holding, and spare bags stay off the field before the match.|In quals an accidental score-affecting case is a Minor and final notice, then a DQ next time. Any score-affecting case in Finals is Major. Intentional or repeated cases can be Major'}};
+  SG6:'One Bean Bag at a time, whether held (Possessed) or pushed along (Plowed, roughly a tile of movement). Brushing or nudging a bag is fine. With extras, stop everything but shedding them. The Head Referee judges Plowing.|',
+  SG7:'Load one Bean Bag at a time, still, on the floor and fully inside the Load Zone of its color, only when no other bag is there. Hands off after release; robots can’t touch a bag a person holds.|In quals an accidental score-affecting case is a Minor and final notice, then a DQ next time. Any score-affecting case in Finals is Major. Intentional or repeated cases can be Major'}};
 const sumOf=(prog,code)=>{const g=(RSUM[(PROG[prog]||PROG.V5RC).game]||{})[code];if(!g)return null;const i=g.indexOf('|');return i<0?{t:g,p:''}:{t:g.slice(0,i),p:g.slice(i+1)}};
 const codeLinks=(h,prog)=>h.replace(/&lt;([A-Z]{1,6}\d{1,3})&gt;/g,(x,c)=>`<a href="${ruleUrl(prog,c)}" data-rule="${c}">&lt;${c}&gt;</a>`);
 const MANUAL={V5RC:'VEX_V5_Robotics_Competition_2026-2027_Override',VURC:'VEX_V5_Robotics_Competition_2026-2027_Override',VIQRC:'VEX_IQ_Robotics_Competition_2026-2027_Level_Up'};
@@ -1100,15 +1141,15 @@ async function fetchRule(prog,code){const url=ruleUrl(prog,code),r=await fetch(R
 const pvMemo=new Map();
 function rulePreview(prog,code){const k=rkey(prog,code);if(pvMemo.has(k))return pvMemo.get(k);const c=ruleCache(prog,code);let t='';if(!c){const sm=sumOf(prog,code);t=sm?sm.t:''}if(c){const d=document.createElement('div');d.innerHTML=c.h;d.querySelectorAll('h1').forEach(h=>h.remove());d.querySelectorAll('p,li,div,br,h2,h3,h4,td,th').forEach(el=>el.append(' '));t=d.textContent.replace(/\s+/g,' ').trim().slice(0,140)}pvMemo.set(k,t);return t}
 function savedNote(prog){const n=PROG[prog].rules.filter(r=>ruleCache(prog,r.code)).length;return n?`${n} of ${PROG[prog].rules.length} saved on this device`:''}
-const rvStack=[];
+const rvStack=[];let rvFocus=null,rvKey='';
 function openRule(code,o){o=o||{};const ev=curEv(),prog=ev?ev.program:'V5RC',sm=sumOf(prog,code),r=(ev?ruleMap(ev):new Map()).get(code)||{code,label:''},v=$('#ruleView'),c=$('#rvCard'),n=ev?viol().filter(e=>e.rules.includes(code)).length:0;
- if(!o.back){if(!v.hidden&&c.dataset.code&&c.dataset.code!==code)rvStack.push(c.dataset.code);else if(v.hidden)rvStack.length=0}
+ if(v.hidden){rvFocus=document.activeElement;rvKey=focusKey(rvFocus)}if(!o.back){if(!v.hidden&&c.dataset.code&&c.dataset.code!==code)rvStack.push(c.dataset.code);else if(v.hidden)rvStack.length=0}
  c.dataset.code=code;v._o=o;
  c.innerHTML=`<div class="fhead">${rvStack.length?'<button type="button" class="sx" data-rv="back" aria-label="Back">‹</button>':''}<h2 id="rvTitle" tabindex="-1">&lt;${esc(code)}&gt;</h2><button type="button" class="sx" data-rv="close" aria-label="Close">×</button></div>
   <div class="fbody">${r.label?`<p class="hint">${esc(r.label)}${r.custom?' · added for this event':''}</p>`:''}${sm?`<div class="rsum"><div class="rsl">Quick summary · not the official wording</div><p>${codeLinks(esc(sm.t),prog)}</p>${sm.p?`<p class="rpen"><b>If broken:</b> ${codeLinks(esc(sm.p),prog)}.</p>`:''}</div>`:''}<div id="rvBody" class="rtext"><p class="hint">${sm?'Checking for the official wording…':'Loading the official wording…'}</p></div>
   ${n?`<p><button type="button" class="linkb" data-rv="log">${n} logged at this event · show in the log</button></p>`:''}${r.custom?'<p><button type="button" class="danger" data-rv="del">Remove this code from the event</button></p>':''}</div>
   <div class="ffoot">${o.onPick?`<button type="button" class="primary" data-rv="pick">${o.picked?'Remove from entry':'Add to entry'}</button>`:''}<a class="ext" href="${ruleUrl(prog,code)}" target="_blank" rel="noopener">Official page</a><a class="ext" href="${PROG[prog].qa}${encodeURIComponent(code)}" target="_blank" rel="noopener">Q&amp;A</a></div>`;
- v.hidden=false;document.body.style.overflow='hidden';c.scrollTop=0;$('#rvTitle').focus({preventScroll:true});
+ v.hidden=false;modalSync();c.scrollTop=0;$('#rvTitle').focus({preventScroll:true});
  const body=$('#rvBody'),show=(h,note)=>{body.innerHTML='';const t=document.createElement('div');t.innerHTML=h;const box=document.createElement('div');cleanInto(t,box,ruleUrl(prog,code));while(box.firstChild)body.appendChild(box.firstChild);const s=document.createElement('p');s.className='rsrc';s.textContent=note;body.appendChild(s)};
  const cached=ruleCache(prog,code);if(cached)show(cached.h,`Official wording from the ${PROG[prog].game} game manual on events.vex.com, saved ${ago(cached.at)}.`);
  if(inClaude){if(!cached)body.innerHTML=sm?'<p class="rsrc">For the full official wording, use <b>Official page</b> below.</p>':'<p>This copy runs inside Claude, which can’t reach events.vex.com. Use <b>Official page</b> below, or open the app from your GitHub site.</p>';return}
@@ -1118,11 +1159,11 @@ function openRule(code,o){o=o||{};const ev=curEv(),prog=ev?ev.program:'V5RC',sm=
    if(navigator.onLine===false){body.innerHTML='<p>You’re offline and this rule hasn’t been saved on this device yet. When you’re back online, tap <b>Save official rules for offline use</b> on the Rules tab.</p>';return}
    body.innerHTML=sm?`<p><a class="bigbtn" href="${ruleUrl(prog,code)}" target="_blank" rel="noopener">Read the official &lt;${esc(code)}&gt;</a></p><p class="rsrc">Opens the game manual on events.vex.com. Always check the full wording and its violation notes before a close call.</p>`
     :`<p>${RELAY?'The rules relay didn’t answer, so open this rule on VEX’s site instead.':'VEX’s site doesn’t let other apps show its rule pages, so open this rule there.'}</p><p><a class="bigbtn" href="${ruleUrl(prog,code)}" target="_blank" rel="noopener">Open &lt;${esc(code)}&gt; on events.vex.com</a></p>`})}
-function closeRule(){$('#ruleView').hidden=true;$('#rvCard').innerHTML='';$('#rvCard').dataset.code='';rvStack.length=0;if($('#sheet').hidden)document.body.style.overflow=''}
+function closeRule(){$('#ruleView').hidden=true;$('#rvCard').innerHTML='';$('#rvCard').dataset.code='';rvStack.length=0;modalSync();if(!refocus(rvFocus,rvKey)&&!$('#sheet').hidden){const h=$('#sheetCard h2');if(h)h.focus({preventScroll:true})}rvFocus=null;rvKey=''}
 $('#ruleView').addEventListener('click',e=>{if(e.target.id==='ruleView')return closeRule();const a=e.target.closest('a[data-rule]');if(a){e.preventDefault();openRule(a.dataset.rule);return}
  const b=e.target.closest('[data-rv]');if(!b)return;const k=b.dataset.rv,code=$('#rvCard').dataset.code,o=$('#ruleView')._o||{};
  if(k==='close')closeRule();else if(k==='back'){const prev=rvStack.pop();if(prev)openRule(prev,{back:true})}else if(k==='pick'){if(o.onPick)o.onPick();closeRule()}
- else if(k==='log'){closeRule();if(!$('#sheet').hidden)closeSheet();S.tab='log';S.f={out:'all',rule:code,ref:'',q:'',sort:'new'};prefs.tab='log';savePrefs();renderAll()}
+ else if(k==='log'){closeRule();if(!$('#sheet').hidden)closeSheet();S.tab='log';S.f={out:'all',rule:code,ref:'',q:'',sort:'new'};prefs.tab='log';savePrefs();shellKey='';renderAll()}
  else if(k==='del'){const ev=curEv();if(!writable(ev))return;ev.customRules=ev.customRules.filter(r=>r.code!==code);persistEvent(ev);closeRule();toast(`Removed <${code}>`)}});
 let savingRules=false;
 async function saveRules(){const ev=curEv();if(!ev||savingRules||inClaude)return;savingRules=true;const prog=ev.program,L=PROG[prog].rules,note=t=>{const el=$('#rulesSaved');if(el)el.textContent=t};let ok=0,fail=0,first=true;
@@ -1150,7 +1191,7 @@ const A={
   persistEntry({id:toId(ts),kind:'timeout',teams:ts,match:m?m.label:'',matchId:m?m.id:'',at:Date.now(),endedAt:0,ref:str(prefs.ref,40)});toast(`3-minute time-out started for ${ts.join(' ')}`)},
  toEnd:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;persistEntry({...e,endedAt:Date.now()});toast('Time-out ended early')},
  toClear:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;removeEntry(e.id);toast(`${e.teams.join(' ')} has its time-out again`,{label:'Undo',fn:()=>persistEntry(e)})},
- ruleLog:b=>{S.tab='log';S.f={out:'all',rule:b.dataset.k,ref:'',q:'',sort:'new'};prefs.tab='log';savePrefs();renderAll()},
+ ruleLog:b=>{S.tab='log';S.f={out:'all',rule:b.dataset.k,ref:'',q:'',sort:'new'};prefs.tab='log';savePrefs();shellKey='';renderAll()},
  export:b=>doExport(b.dataset.k),import:()=>openImport(),pickEv:b=>{setCur(b.dataset.id);closeSheet()},
  delRule:b=>{const ev=curEv();if(!writable(ev))return;ev.customRules=ev.customRules.filter(r=>r.code!==b.dataset.k);persistEvent(ev)},
  rmTeam:b=>{const ev=curEv();if(!writable(ev))return;ev.teams=ev.teams.filter(t=>t.num!==b.dataset.t);persistEvent(ev)},
@@ -1168,8 +1209,10 @@ function sched(replace){const ev=curEv();if(!writable(ev))return toast('This eve
  if(!L.length){msg.textContent='No matches found. Each line needs a match name and team numbers.';return}applySched(ev,L,replace);ta.value='';persistEvent(ev);msg.textContent=`${replace?'Schedule replaced':'Added or updated'}: ${L.length} match${L.length===1?'':'es'}. Check them in the Matches tab.`}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b)}});
-$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ruleView').hidden)closeRule();else if(!$('#sheet').hidden)closeSheet()});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!(sheetGuard&&sheetGuard()))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Tab')return trapTab(e);if(e.key!=='Escape')return;if(!$('#ruleView').hidden)closeRule();else if(!$('#sheet').hidden)closeSheet()});
+$('.tabs').addEventListener('keydown',e=>{const L=[...document.querySelectorAll('.tabs [role=tab]')],i=L.indexOf(document.activeElement),k=e.key;if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(k))return;e.preventDefault();
+ const n=L[k==='Home'?0:k==='End'?L.length-1:(i+(k==='ArrowRight'?1:-1)+L.length)%L.length];n.focus();n.click()});
 const IN={mq:v=>S.mq=v,tq:v=>S.tq=v,fq:v=>S.f.q=v,rq:v=>S.rq=v};
 $('#main').addEventListener('input',e=>{const f=IN[e.target.id];if(f){f(e.target.value);renderBody()}});
 $('#main').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='tsort'){S.tsort=v;renderBody()}else if(id==='mfield'){const ev=curEv();if(ev){prefs.mfield={...(prefs.mfield||{}),[ev.id]:v};savePrefs();renderBody()}}else if(id==='frule'){S.f.rule=v;renderBody()}else if(id==='fref'){S.f.ref=v;renderBody()}else if(id==='fsort'){S.f.sort=v;renderBody()}else if(id==='eRef'){prefs.ref=v.trim();savePrefs();toast('Name saved');beatNow()}});
