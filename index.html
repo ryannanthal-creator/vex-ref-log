@@ -127,6 +127,8 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 .tlink b,.tn b{font:700 26px/1 'Barlow Condensed',sans-serif}
 .tlink span,.tn small{color:var(--mut);font-size:14px}
 .tlink:hover b{text-decoration:underline}
+.tlink{flex-wrap:wrap;max-width:100%;row-gap:0}.tlink b{flex:none}.tlink span{flex:1 1 12ch;min-width:0;text-align:left}
+@media(max-width:600px){.tools>.seg{display:flex;flex-wrap:nowrap;width:100%}.tools>.seg button{flex:1 1 auto;padding:0 6px;white-space:nowrap}}
 .tsum{font-size:14px;color:var(--mut);white-space:nowrap}
 .h{font:700 20px/1 'Barlow Condensed',sans-serif}
 .lbl{font-weight:600;font-size:14px;margin:12px 0 6px}

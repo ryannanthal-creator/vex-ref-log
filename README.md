@@ -52,6 +52,8 @@ Live sharing on the GitHub Pages site uses a free Firebase project (Google's hos
 6. **Project settings (gear) → General → Your apps → Web (`</>`)**, register an app (no hosting needed), and copy the `firebaseConfig` object it shows.
 7. In `config.js`, replace `firebase: null` with that object, for example `firebase: { apiKey: "…", authDomain: "…", projectId: "…", appId: "…" }`, and commit. The site updates within a couple of minutes.
 
+**If you set sharing up before December 2026, publish the rules again** (step 4) with the current `firestore.rules`. The newer rules let only the referee who shared an event delete it, stop a second referee from restarting a time-out, and limit entry sizes. Until then the app still works under the old rules.
+
 The Firebase web config is designed to be public. Access is controlled by `firestore.rules`: anyone signed in anonymously who knows an event's 8-character code can read and write that event, and nobody can list events, so codes can't be discovered. The free Spark plan (50,000 reads and 20,000 writes a day) is far more than a tournament needs.
 
 **Using it:** open an event, go to the **Event** tab and choose **Share this event**. Send the code or **Copy invite link** to your other referees. They open the link, or choose **Join a shared event** in the event menu and type the code. Everyone's entries appear for everyone within a second or two, work offline, and catch up when the connection returns. **Leave on this device** removes it from one phone; **Delete this event** removes it for everyone.
