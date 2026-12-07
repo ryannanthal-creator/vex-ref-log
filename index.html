@@ -262,7 +262,11 @@ details.adv summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .upnext .lbl2{font-weight:700;font-size:14px}
 .upnext b{font:700 26px/1 'Barlow Condensed',sans-serif}
 .upnext button{margin-left:auto;background:#211800;color:#fff;border:0;border-radius:9px;min-height:40px;padding:0 14px;font-weight:700}
-.live{margin:-4px 0 10px}
+.live{display:flex;align-items:center;gap:10px;height:32px;margin:-4px 0 10px;white-space:nowrap}
+.live span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.live button{flex:none;min-height:32px}
+.tph .linkb{font-size:14px;min-height:32px}
+#breg.on{border-color:var(--ink);font-weight:700}
 .mrow.next{border:2px solid var(--amber)}
 .score{font:700 15px/1.2 'Barlow Condensed',sans-serif;white-space:nowrap}
 .score .r{color:var(--red)}.score .b{color:var(--blue)}.score .w{font-size:17px;text-decoration:underline;text-underline-offset:2px}
@@ -430,7 +434,7 @@ const cloudEv={shared:new Map(),mine:new Map(),room:new Map()};
 function cleanEvent(d,id,where){d=d||{};const T=s=>str(s,10).toUpperCase().replace(/\s+/g,'');
  return{id,where,kind:'event',name:str(d.name,80)||'Untitled event',program:PROG[d.program]?d.program:'V5RC',sku:str(d.sku,40),date:str(d.date,10),sample:!!d.sample,
   teams:arr(d.teams).map(t=>({num:T(t&&t.num),name:str(t&&t.name,60),org:str(t&&t.org,80),city:str(t&&t.city,40),region:str(t&&t.region,40),robot:str(t&&t.robot,40),grade:str(t&&t.grade,24)})).filter(t=>t.num),
-  matches:arr(d.matches).map(m=>({id:okSeg(m&&m.id)?m.id:uid(),label:str(m&&m.label,20).toUpperCase(),time:str(m&&m.time,12),red:arr(m&&m.red).map(T).filter(Boolean).slice(0,3),blue:arr(m&&m.blue).map(T).filter(Boolean).slice(0,3),sched:str(m&&m.sched,40),field:str(m&&m.field,20),scored:!!(m&&m.scored),rs:nn(m&&m.rs),bs:nn(m&&m.bs)})).filter(m=>m.label),
+  matches:arr(d.matches).map(m=>({id:okSeg(m&&m.id)?m.id:uid(),label:str(m&&m.label,20).toUpperCase(),time:str(m&&m.time,12),red:arr(m&&m.red).map(T).filter(Boolean).slice(0,3),blue:arr(m&&m.blue).map(T).filter(Boolean).slice(0,3),sched:str(m&&m.sched,40),field:str(m&&m.field,20),scored:!!(m&&m.scored),rs:nn(m&&m.rs),bs:nn(m&&m.bs),...(m&&m.hand?{hand:true}:{})})).filter(m=>m.label),
   customRules:arr(d.customRules).map(r=>({code:str(r&&r.code,12).toUpperCase(),label:str(r&&r.label,80)})).filter(r=>r.code),created:num(d.created),updated:num(d.updated),
   re:d.re&&typeof d.re==='object'&&num(d.re.id)?{id:num(d.re.id),div:num(d.re.div),divs:arr(d.re.divs).map(x=>({id:num(x&&x.id),name:str(x&&x.name,40)})).filter(x=>x.id).slice(0,40)}:null,
   info:d.info&&typeof d.info==='object'?{venue:str(d.info.venue,80),address:str(d.info.address,120),city:str(d.info.city,60),region:str(d.info.region,60),country:str(d.info.country,60),level:str(d.info.level,30),type:str(d.info.type,30),start:str(d.info.start,10),end:str(d.info.end,10)}:null}}
@@ -557,26 +561,37 @@ const clock=ms=>{const t=Math.max(0,Math.ceil(ms/1e3));return Math.floor(t/60)+'
 function elimAlliances(ev){const seen=new Map();for(const m of ev.matches){if(roundOf(m.label)!=='E')continue;for(const ts of[m.red,m.blue]){if(ts.length&&!seen.has(akey(ts)))seen.set(akey(ts),ts.slice())}}
  for(const e of S.entries)if(e.kind==='timeout'&&!seen.has(akey(e.teams)))seen.set(akey(e.teams),e.teams.slice());return[...seen.values()]}
 const nextElim=(ev,ts)=>{const k=akey(ts);return ev.matches.find(m=>roundOf(m.label)==='E'&&!m.scored&&(akey(m.red)===k||akey(m.blue)===k))||null};
-const elimOut=(ev,ts)=>{if(nextElim(ev,ts))return false;const k=akey(ts),ms=ev.matches.filter(m=>roundOf(m.label)==='E'&&m.scored&&(akey(m.red)===k||akey(m.blue)===k)),last=ms[ms.length-1],R=last&&resultOf(ev,last);return!!(R&&R.win&&R.win!=='tie'&&R.win!==sideIn(last,ts))};
+/* Out: no match left to play and lost its last series. Finals are best of 3 (out after two losses);
+   other rounds are one match, and a tie is replayed. */
+const elimOut=(ev,ts)=>{if(nextElim(ev,ts))return false;const k=akey(ts),ms=ev.matches.filter(m=>roundOf(m.label)==='E'&&m.scored&&(akey(m.red)===k||akey(m.blue)===k)),last=ms[ms.length-1];if(!last)return false;
+ const lost=m=>{const R=resultOf(ev,m);return!!(R&&R.win&&R.win!=='tie'&&R.win!==sideIn(m,ts))};return /^F/.test(last.label)?ms.filter(m=>/^F/.test(m.label)&&lost(m)).length>=2:lost(last)};
 const sideIn=(m,ts)=>!m?'':akey(m.red)===akey(ts)?'red':akey(m.blue)===akey(ts)?'blue':'';
+let toArmed='',toArmT=0,toAll=false;
+const toBtn=on=>[on?'primary':'ghost',on?'Tap again to start 3:00':'Call time-out'];
 function toRow(ev,ts,m,side,here,out){const e=toFor(ts),w=writable(ev),nm=`<b>${ts.map(esc).join(' ')}</b>`,cls=side?' '+side:'';
- if(e&&toLive(e))return `<div class="to run${cls}"><div class="tol">${nm}<span>Time-out running${e.match?' · before '+esc(e.match):''}${e.ref?' · called by '+esc(e.ref):''}</span></div><b class="toc" data-to-end="${toEnd(e)}" data-k="${esc(e.id)}" role="timer" aria-label="Time left">${clock(toEnd(e)-Date.now())}</b>${w?`<button type="button" data-act="toEnd" data-k="${esc(e.id)}">End early</button>`:''}</div>`;
+ if(e&&toLive(e))return `<div class="to run${cls}"><div class="tol">${nm}<span>Time-out running${e.match?' · before '+esc(e.match):''}${e.ref?' · called by '+esc(e.ref):''}</span></div><b class="toc" data-to-end="${toEnd(e)}" data-k="${esc(e.id)}" role="timer" aria-label="Time left">${clock(toEnd(e)-Date.now())}</b>${w?`<button type="button" data-act="toEnd" data-k="${esc(e.id)}">End early</button><button type="button" data-act="toClear" data-k="${esc(e.id)}">Undo</button>`:''}</div>`;
+ if(out)return `<div class="to out"><div class="tol">${nm}<span>Eliminated${e?' · time-out used':''}</span></div></div>`;
  if(e)return `<div class="to used${cls}"><div class="tol">${nm}<span>Time-out used${e.match?' before '+esc(e.match):''}${e.at?' at '+esc(fmtT(e.at)):''}${e.endedAt?', ended early':''}</span></div>${w?`<button type="button" class="linkb" data-act="toClear" data-k="${esc(e.id)}">Undo</button>`:''}</div>`;
- if(out)return `<div class="to out"><div class="tol">${nm}<span>Eliminated</span></div></div>`;
- return `<div class="to free${cls}"><div class="tol">${nm}<span>Time-out available${m&&!here?' · next match '+esc(m.label):''}</span></div>${w?`<button type="button" class="ghost" data-act="toCall" data-t="${esc(ts.join(' '))}" data-id="${m?esc(m.id):''}">Call time-out</button>`:''}</div>`}
+ const[bc,bt]=toBtn(toArmed===akey(ts));
+ return `<div class="to free${cls}"><div class="tol">${nm}<span>Time-out available${m&&!here?' · next match '+esc(m.label):''}</span></div>${w?`<button type="button" class="${bc}" data-act="toCall" data-t="${esc(ts.join(' '))}" data-id="${m?esc(m.id):''}">${bt}</button>`:''}</div>`}
 const toNote=`<p class="hint">One 3-minute time-out per alliance, called between elimination matches and taken before that alliance’s next match. None during a match or after an alliance is eliminated. Ending early needs both alliances and the Head Referee to agree. <button type="button" class="linkb" data-act="rule" data-k="GG7">&lt;GG7&gt;</button></p>`;
 function toBlock(ev,m){if(!hasTO(ev)||roundOf(m.label)!=='E')return'';const sides=[['red',m.red],['blue',m.blue]].filter(([,t])=>t.length);if(!sides.length)return'';
- return `<section class="tb tos"><div class="tbh"><b class="h">Time-outs</b></div>${sides.map(([sd,ts])=>{const t=m.scored?nextElim(ev,ts):m;return toRow(ev,ts,t,sd,t===m,!toFor(ts)&&elimOut(ev,ts))}).join('')}${toNote}</section>`}
-function toPanel(ev){if(!hasTO(ev))return'';
- if(S.mround==='E'){const al=elimAlliances(ev).map(ts=>({ts,out:!toFor(ts)&&elimOut(ev,ts)})).sort((a,b)=>a.out-b.out);if(!al.length)return'';const inn=al.filter(a=>!a.out),left=inn.filter(a=>!toFor(a.ts)).length;
-  return `<section class="topanel" aria-label="Time-outs"><div class="tph"><b>Time-outs</b><span>${inn.length?`${left} of ${inn.length} alliance${inn.length===1?'':'s'} still in can call one`:'Eliminations are over'}</span></div>${al.map(a=>{const m=nextElim(ev,a.ts);return toRow(ev,a.ts,m,sideIn(m,a.ts),false,a.out)}).join('')}${toNote}</section>`}
- const run=S.entries.filter(e=>e.kind==='timeout'&&toLive(e));
+ return `<section class="tb tos"><div class="tbh"><b class="h">Time-outs</b></div>${sides.map(([sd,ts])=>{const t=m.scored?nextElim(ev,ts):m;return toRow(ev,ts,t,sd,t===m,elimOut(ev,ts))}).join('')}${toNote}</section>`}
+/* Elims view: one summary line and the running time-outs; every alliance behind Show all. */
+function toPanel(ev){if(!hasTO(ev))return'';const run=S.entries.filter(e=>e.kind==='timeout'&&toLive(e));
+ if(S.mround==='E'){const al=elimAlliances(ev).map(ts=>({ts,out:elimOut(ev,ts)})).sort((a,b)=>a.out-b.out);if(!al.length)return'';const inn=al.filter(a=>!a.out),left=inn.filter(a=>!toFor(a.ts)).length,rk=new Set(run.map(e=>akey(e.teams)));
+  const sum=(inn.length?`${left} of ${inn.length} alliance${inn.length===1?'':'s'} still in ${left===1?'has':'have'} one`:'Eliminations are over')+(run.length?` · ${run.length} running`:'');
+  return `<section class="topanel" aria-label="Time-outs"><div class="tph"><b>Time-outs</b><span>${sum}</span><button type="button" class="linkb" data-act="toAll" aria-expanded="${toAll}">${toAll?'Hide':'Show all'}</button></div>${(toAll?al:al.filter(a=>rk.has(akey(a.ts)))).map(a=>{const m=nextElim(ev,a.ts);return toRow(ev,a.ts,m,sideIn(m,a.ts),false,a.out)}).join('')}${toAll?toNote:''}</section>`}
  return run.length?`<section class="topanel" aria-label="Running time-outs">${run.map(e=>toRow(ev,e.teams,null,'')).join('')}</section>`:''}
-const toSeen=new Set();
-setInterval(()=>{const els=document.querySelectorAll('[data-to-end]');if(!els.length)return;const now=Date.now();let over=false;
- els.forEach(el=>{const left=+el.dataset.toEnd-now;el.textContent=left>0?clock(left):'Time’s up';el.classList.toggle('over',left<=0);if(left>0){toSeen.add(el.dataset.k);return}over=true;
-  if(toSeen.has(el.dataset.k)){toSeen.delete(el.dataset.k);const e=S.entries.find(x=>x.id===el.dataset.k);toast(`Time-out over${e?' for '+e.teams.join(' '):''}`);try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(x){}}});
- if(over)setTimeout(renderBody,1500)},1000);
+/* Countdown text every second; "time-out over" comes from the entries, so it fires on any tab. */
+const toSeen=new Set();let toRe=0;
+setInterval(()=>{const now=Date.now(),live=new Set();
+ document.querySelectorAll('[data-to-end]').forEach(el=>{const left=+el.dataset.toEnd-now;el.textContent=left>0?clock(left):'Time’s up';el.classList.toggle('over',left<=0)});
+ for(const e of S.entries)if(e.kind==='timeout'&&toLive(e))live.add(S.cur+'|'+e.id);
+ let over=false;for(const k of toSeen){if(live.has(k))continue;toSeen.delete(k);const e=k.startsWith(S.cur+'|')&&S.entries.find(x=>x.kind==='timeout'&&S.cur+'|'+x.id===k);
+  if(e&&!e.endedAt&&now>=toEnd(e)){over=true;toast(`Time-out over for ${e.teams.join(' ')}`);try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(x){}}}
+ live.forEach(k=>toSeen.add(k));
+ if((over||document.querySelector('.toc.over'))&&!toRe)toRe=setTimeout(()=>{toRe=0;renderBody()},1500)},1000);
 function stats(){const m=new Map();for(const e of viol()){let s=m.get(e.team);if(!s)m.set(e.team,s={minor:0,major:0,disabled:0,note:0,list:[]});s[e.outcome]++;s.list.push(e)}return m}
 function warns(list){const out=[],per={},mt={};
  for(const e of list){if(e.outcome!=='minor')continue;for(const r of e.rules){const k=r+'\u0001'+(e.match||'one match');per[k]=(per[k]||0)+1;(mt[r]||(mt[r]=new Set())).add(e.match||e.id)}}
@@ -602,16 +617,30 @@ const V={};
 V.matches={
  shell:ev=>`${ev.sample?'<p class="sample">Example event with sample entries. Pick a real event from the event menu at the top.</p>':''}<div class="tools"><div class="seg" role="group" aria-label="Round">${[['all','All'],['Q','Quals'],['E','Elims'],['P','Practice']].map(([k,l])=>`<button data-act="mround" data-k="${k}" aria-pressed="${S.mround===k}">${l}</button>`).join('')}</div><select id="mfield" aria-label="Field" hidden></select><input id="mq" type="search" placeholder="Find a team or match" value="${esc(S.mq)}" aria-label="Find a team or match" autocomplete="off"></div><div id="body"></div>`,
  body:ev=>{if(!ev.matches.length)return ev.sku?`<div class="empty"><h2>No schedule yet</h2><p>Pull it from VEX Events once it’s posted, paste it in the Event tab, or log by team with + Log.</p><div class="actions"><button class="primary" data-act="reUpdate">Load schedule from VEX Events</button><button data-act="tab" data-tab="event">Paste a schedule</button></div></div>`:emptyBox('No schedule yet','Load an event from VEX Events, paste your match list in the Event tab, or log by team with + Log. A schedule is optional.','Add a schedule','event');
-  const q=S.mq.trim().toUpperCase(),ST=stats(),fld=mfieldOf(ev),pool=ev.matches.filter(m=>!fld||m.field===fld);
-  const nx=ev.re||ev.matches.some(m=>m.scored)?pool.find(m=>!m.scored):null,L=liveOn(ev)?live(ev):null;
-  const ms=pool.filter(m=>(S.mround==='all'||roundOf(m.label)===S.mround)&&(!q||m.label.startsWith(q)||m.red.concat(m.blue).some(t=>t.includes(q))));
-  const top=(nx?`<div class="upnext"><span class="lbl2">Up next${fld?' on '+esc(fld):''}</span><b>${esc(nx.label)}</b><span>${esc(mtime(nx))}${!fld&&nx.field?' · '+esc(nx.field):''}</span><button data-act="gotoMatch" data-id="${esc(nx.id)}">Open</button></div>`:'')
-   +(L?`<p class="hint live" role="status">${L.err?esc(L.err):L.done?`Live from VEX Events, checked ${ago(L.done)}.`:'Checking VEX Events…'} <button type="button" class="linkb" data-act="liveNow">Refresh now</button></p>`:'');
+  const ST=stats(),fld=mfieldOf(ev),pool=ev.matches.filter(m=>!fld||m.field===fld);
+  const nx=upNext(ev,pool);
+  const ms=pool.filter(m=>mfits(m));
+  const top=tzNote(ev)+(nx?`<div class="upnext"><span class="lbl2">Up next${fld?' on '+esc(fld):''}</span><b>${esc(nx.label)}</b><span>${esc(mtime(nx))}${!fld&&nx.field?' · '+esc(nx.field):''}</span><button data-act="gotoMatch" data-id="${esc(nx.id)}">Open</button></div>`:'')
+   +(liveOn(ev)?`<p class="hint live" role="status"><span>${esc(liveText(ev))}</span><button type="button" class="linkb" data-act="liveNow">Refresh now</button></p>`:'');
   return toPanel(ev)+top+(ms.length?ms.map(m=>matchRow(ev,m,ST,nx,fld)).join(''):`<p class="none">No match fits${S.mq?` “${esc(S.mq)}”`:' these filters'}.</p>`)},
  after:ev=>{const s=$('#mfield');if(!s||document.activeElement===s)return;const F=[...new Set(ev.matches.map(m=>m.field).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   s.hidden=F.length<2;s.innerHTML='<option value="">All fields</option>'+F.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');s.value=F.includes(mfieldOf(ev))?mfieldOf(ev):''}};
 const mfieldOf=ev=>{const f=(prefs.mfield||{})[ev.id]||'';return ev.matches.some(m=>m.field===f)?f:''};
-const mtime=m=>{if(m.sched){const d=new Date(m.sched);if(!isNaN(d))return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}return m.time||''};
+/* Round and search filters (the field filter picks the pool). */
+const mfits=m=>{const q=S.mq.trim().toUpperCase();return(S.mround==='all'||roundOf(m.label)===S.mround)&&(!q||m.label.startsWith(q)||m.red.concat(m.blue).some(t=>t.includes(q)))};
+/* Up next: the first unscored match after the latest scored one, in play order: practice, then
+   qualifications, then eliminations, each by scheduled time, then list order (a match moved late in the
+   day can't push past the eliminations). Practice never gets scores, so it drops out once any
+   qualification match is scored; on a VEX Events event, matches added by hand never get scores either. */
+const RORD={P:0,Q:1,O:1,E:2};
+function upNext(ev,pool){if(!(ev.re||ev.matches.some(m=>m.scored)))return null;const qs=ev.matches.some(m=>m.scored&&roundOf(m.label)==='Q');let t0=-Infinity;
+ const L=pool.map((m,i)=>{const t=Date.parse(m.sched);if(t===t)t0=t;return{m,i,t:t0,r:RORD[roundOf(m.label)]}}).filter(x=>!(ev.re&&x.m.hand)&&!(qs&&x.r===0)).sort((a,b)=>a.r-b.r||(a.t-b.t)||a.i-b.i);
+ let k=-1;L.forEach((x,j)=>{if(x.m.scored)k=j});const n=L.slice(k+1).find(x=>!x.m.scored);return n?n.m:null}
+/* Scheduled times show in the event's own time (the offset VEX Events sends), not the phone's time zone. */
+const tzOff=s=>{const x=/T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?([+-])(\d{2}):?(\d{2})$/.exec(s||'');return x?(x[1]==='-'?-1:1)*(+x[2]*60+ +x[3]):null};
+const mtime=m=>{if(m.sched){const x=/T(\d{2}):(\d{2})/.exec(m.sched);if(x&&tzOff(m.sched)!=null)return new Date(Date.UTC(2000,0,1,+x[1],+x[2])).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZone:'UTC'});const d=new Date(m.sched);if(!isNaN(d))return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}return m.time||''};
+function tzNote(ev){const m=ev.matches.find(x=>tzOff(x.sched)!=null);if(!m)return'';const o=tzOff(m.sched);if(o===-new Date(Date.parse(m.sched)).getTimezoneOffset())return'';
+ const a=Math.abs(o);return `<p class="hint">Times are event time (UTC${o<0?'−':'+'}${Math.floor(a/60)}${a%60?':'+String(a%60).padStart(2,'0'):''}), not this phone’s time zone.</p>`}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 function matchRow(ev,m,ST,nx,fld){const P=PROG[ev.program],open=S.open.match===m.id,n=viol().filter(e=>e.match===m.label).length,tm=mtime(m);
  const ch=ts=>ts.map(t=>`<span class="tchip"><b>${esc(t)}</b>${pips(ST.get(t))}</span>`).join('')||'<span class="tbd">TBD</span>',R=resultOf(ev,m);
@@ -679,7 +708,7 @@ function whereText(ev){return ev.where==='room'?'Shared live: everyone who joins
 V.event={
  shell:ev=>{const P=PROG[ev.program],ex=P.blue?(P.red===2?'Q1  9:00 AM  1121A 4512X  3310C 7110Z':'Q1  9:00 AM  UCF1  BLRS'):'Q1  9:00 AM  1121A 4512X';
   return `${shareCard(ev)}<section class="card"><h2>Event</h2><form id="evForm" class="grid2"><label>Name<input id="eName" value="${esc(ev.name)}" maxlength="80" required></label><label>Program<select id="eProg">${Object.entries(PROG).map(([k,p])=>`<option value="${k}"${k===ev.program?' selected':''}>${p.long}</option>`).join('')}</select></label><label>Date<input id="eDate" type="date" value="${esc(ev.date)}"></label><label><span class="lt2">VEX Events SKU <span class="opt">optional</span></span><input id="eSku" value="${esc(ev.sku)}" maxlength="40" placeholder="Leave blank for scrimmages"></label><div class="actions"><button class="primary">Save event</button></div></form><p class="hint">${whereText(ev)}</p></section>
-  <section class="card"><h2>VEX Events</h2>${infoHtml(ev)}${ev.sku?`<p class="hint">Linked to ${esc(ev.sku)}. While the event is open here, the schedule, fields and scores refresh about every 90 seconds, and rankings and skills every 5 minutes. Update pulls everything now, including new teams. Entries you’ve logged are never changed.</p>${ev.re&&ev.re.divs.length>1?`<label>Division<select id="reDiv">${ev.re.divs.map(d=>`<option value="${d.id}"${d.id===ev.re.div?' selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`:''}<div class="actions"><button class="primary" data-act="reUpdate">Update from VEX Events</button></div>`:`<p class="hint">Add the event’s VEX Events SKU above, then pull its teams and schedule from here.</p><div class="actions"><button data-act="events">Pick a VEX Events event</button></div>`}<p class="hint" id="reMsg" role="status"></p>${inClaude?`<p class="note">${CLAUDE_NOTE}</p>`:''}${tokenLine()}</section>
+  <section class="card"><h2>VEX Events</h2>${infoHtml(ev)}${ev.sku?`<p class="hint">Linked to ${esc(ev.sku)}. While the event is open here, the schedule, fields and scores refresh about every 90 seconds, and rankings and skills every 5 minutes. Update pulls everything now, including new teams. Entries you’ve logged are never changed.</p>${ev.re&&ev.re.divs.length>1?`<label>Division<select id="reDiv">${ev.re.divs.map(d=>`<option value="${d.id}"${d.id===ev.re.div?' selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`:''}<div class="actions"><button class="primary" data-act="reUpdate">Update from VEX Events</button></div>`:`<p class="hint">Add the event’s VEX Events SKU above, then pull its teams and schedule from here.</p><div class="actions"><button data-act="events">Pick a VEX Events event</button></div>`}<p class="hint" id="reMsg" role="status"></p><p class="hint" id="reLive">${esc(liveDetail(ev))}</p>${inClaude?`<p class="note">${CLAUDE_NOTE}</p>`:''}${tokenLine()}</section>
   <section class="card"><h2>Your name on entries</h2><input id="eRef" value="${esc(prefs.ref||'')}" placeholder="e.g. Sam, Field 2" maxlength="40" aria-label="Your name on entries"><p class="hint">Kept on this device and added to each entry you log, so co-referees can tell who called what.</p></section>
   <section class="card"><h2>Teams <span class="count" id="eTeamCount"></span></h2><p class="hint">Paste team numbers: one per line with an optional team name, or all on one line separated by spaces or commas.</p><textarea id="eTeams" rows="4" placeholder="1121A Gear Grinders&#10;3310C&#10;4512X"></textarea><div class="actions"><button class="primary" data-act="addTeams">Add teams</button></div><div id="eTeamList" class="chips" style="margin-top:12px"></div></section>
   <section class="card"><h2>Match schedule <span class="count" id="eMatchCount"></span></h2><p class="hint">One match per line: the match name, an optional time, then ${P.blue?`${P.red===2?'two red and two blue teams':'the red team and the blue team'}`:'the two teamwork teams'}. Commas, tabs or spaces all work, so you can paste rows from a spreadsheet or the Tournament Manager schedule.</p><pre class="ex">${esc(ex)}</pre><textarea id="eSched" rows="5" placeholder="${esc(ex)}"></textarea><div class="actions"><button class="primary" data-act="schedAdd">Add matches</button><button data-act="schedRep">Replace schedule</button><button class="danger" data-act="schedClr">Clear schedule</button></div><p class="hint" id="eSchedMsg"></p></section>
@@ -700,15 +729,38 @@ function renderSync(){const el=$('#sync'),ev=curEv();if(!el)return;let c='',t=''
  el.className='sync '+c;el.innerHTML=t?`<i></i>${esc(t)}`:''}
 function renderHeader(){const ev=curEv();$('#evName').textContent=ev?ev.name:(S.waitCloud?'Loading…':'VEX Ref Log');$('#evMeta').textContent=ev?`${PROG[ev.program].label} · ${PROG[ev.program].game} · ${fmtD(ev.date)}`:(S.waitCloud?'Match anomaly log':'Pick an event to start');
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));renderSync()}
-function renderBody(){const ev=curEv(),v=V[S.tab],b=$('#body');if(!ev)return;if(b&&v.body)b.innerHTML=v.body(ev);if(v.after)v.after(ev)}
-function renderAll(){renderHeader();const ev=curEv(),key=S.tab+'|'+(ev?ev.where+ev.id+ev.program:'none');
- if(key!==shellKey){shellKey=key;const m=$('#main');
+/* While someone types in a field inside the list, re-renders wait until they leave it. */
+let bodyPend=false;
+const typingIn=sel=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!!a.closest(sel)};
+$('#main').addEventListener('focusout',()=>{if(bodyPend)setTimeout(()=>{if(bodyPend&&!typingIn('#body'))renderBody()},0)});
+/* Keep the open row (or the first row on screen) where it was when the list is redrawn. */
+function anchorRow(b){const rows=b.querySelectorAll('.mrow[id],.trow[id]');if(!rows.length)return null;const hd=$('.top').getBoundingClientRect().bottom,vis=el=>{const r=el.getBoundingClientRect();return r.bottom>hd&&r.top<innerHeight};
+ const oid=S.tab==='matches'&&S.open.match?'m-'+S.open.match:S.tab==='teams'&&S.open.team?'t-'+S.open.team:'',o=oid&&document.getElementById(oid);
+ const el=o&&b.contains(o)&&vis(o)?o:scrollY>0?[...rows].find(vis):null;return el?{id:el.id,top:el.getBoundingClientRect().top}:null}
+function renderBody(){const ev=curEv(),v=V[S.tab],b=$('#body');if(!ev)return;
+ if(b&&v.body){if(typingIn('#body')){bodyPend=true;return}bodyPend=false;const a=anchorRow(b);b.innerHTML=v.body(ev);
+  const el=a&&document.getElementById(a.id);if(el){const d=el.getBoundingClientRect().top-a.top;if(Math.abs(d)>=1)window.scrollBy(0,d)}}
+ if(v.after)v.after(ev)}
+/* A rebuild of the same view (another referee changed the program, or an action needs a fresh layout) keeps
+   what's being typed: values changed since the last build, plus focus and caret, matched by id. */
+function keepFields(m){const a=document.activeElement,f=a&&a.id&&m.contains(a)?{id:a.id,s:a.selectionStart,e:a.selectionEnd}:null,vals=[];
+ m.querySelectorAll('input[id],textarea[id]').forEach(el=>{if(!IN[el.id]&&!/^(checkbox|radio|file)$/.test(el.type)&&el.value!==el.defaultValue)vals.push([el.id,el.value])});
+ return()=>{for(const[id,v]of vals){const el=document.getElementById(id);if(el&&m.contains(el))el.value=v}
+  if(f){const el=document.getElementById(f.id);if(el&&m.contains(el)&&document.activeElement!==el){el.focus({preventScroll:true});try{if(f.s!=null)el.setSelectionRange(f.s,f.e)}catch(x){}}}}}
+let shellView='';
+function renderAll(){renderHeader();const ev=curEv(),view=S.tab+'|'+(ev?ev.where+ev.id:S.waitCloud?'wait'+(S.slowCloud?'2':''):'none'),key=view+'|'+(ev?ev.program:'');let keep=null;
+ if(key!==shellKey){const m=$('#main');keep=view===shellView?keepFields(m):null;shellKey=key;shellView=view;
   document.body.classList.toggle('noev',!ev);
   if(!ev){if(S.waitCloud)m.innerHTML=waitHtml();else{m.innerHTML=`<section class="start"><h2>Find your event</h2><p class="hint">Pick this season’s event from VEX Events, join an event another referee shared with you, or set one up for a scrimmage or practice.</p>${pickerHtml(true)}</section>`;mountPicker(m)}}
   else{m.innerHTML=V[S.tab].shell(ev);if(V[S.tab].mount)V[S.tab].mount(ev)}}
- renderBody()}
-function setCur(id){const e=S.events.get(id);if(!e)return;S.cur=id;S.waitCloud=false;prefs.cur=id;prefs.curWhere=e.where;savePrefs();S.open={match:null,team:null};ensureBound();shellKey='';renderAll()}
+ renderBody();if(keep)keep();if(S.tab==='matches')autoUp()}
+/* The first time an event's Matches tab shows, scroll once to the Up next match (unless already scrolled). */
+const upSeen=new Set();
+function autoUp(){if(!S.cur||upSeen.has(S.cur)||scrollY>4)return;const el=$('#body .mrow.next');if(!el)return;upSeen.add(S.cur);el.scrollIntoView({block:'start'})}
+function setCur(id){const e=S.events.get(id);if(!e)return;if(id!==S.cur){S.mq='';S.mround='all';S.tq='';S.f={out:'all',rule:'',ref:'',q:'',sort:'new'};window.scrollTo(0,0)}S.cur=id;S.waitCloud=false;prefs.cur=id;prefs.curWhere=e.where;savePrefs();S.open={match:null,team:null};ensureBound();shellKey='';renderAll()}
 const jump=id=>{const el=document.getElementById(id);if(el)el.scrollIntoView({block:'start'})};
+/* Swap one card of the current view in place, so a background change doesn't rebuild the page. */
+function swapCard(id,html){const el=document.getElementById(id);if(!el)return;const t=document.createElement('template');t.innerHTML=html;el.replaceWith(t.content)}
 
 /* ---------- sheets & toasts ---------- */
 let lastFocus=null,tt=0;
@@ -781,19 +833,33 @@ function mountPicker(c){mountBrowse(c.querySelector('#reBrowse'));const jf=c.que
 
 function parseTeams(text,prog){const out=[];for(const line of text.split(/\r?\n/)){const toks=line.split(/[\s,;\t]+/).filter(Boolean);if(!toks.length)continue;
  if(toks.every(t=>isTeam(t,prog)))toks.forEach(t=>out.push({num:t.toUpperCase(),name:''}));else if(isTeam(toks[0],prog))out.push({num:toks[0].toUpperCase(),name:line.trim().slice(toks[0].length).replace(/^[\s,;\t\-–]+/,'').slice(0,60)})}return out}
+/* One match per line. Takes "Q12", "Q 12", "12", "Qualifier #12", "Match 12:", "QF 1-1", "R16 1-1", a time anywhere,
+   "Field N" (kept as the field), and team numbers split by spaces, commas, tabs, "vs". */
+const SWORD=[[/^(qualifications?|qualifiers?|quals?|match(es)?)$/i,'Q'],[/^practice$/i,'P'],[/^quarter-?finals?$/i,'QF'],[/^semi-?finals?$/i,'SF'],[/^finals?$/i,'F']];
 function parseSched(text,prog){const P=PROG[prog],need=P.red+P.blue,out=[];let auto=1;
- for(const raw of text.split(/\r?\n/)){let line=raw.trim(),time='';if(!line)continue;
+ for(const raw of text.split(/\r?\n/)){let line=raw.trim(),time='',field='';if(!line)continue;
   line=line.replace(/\b(\d{1,2}:\d{2})(?::\d{2})?\s*([AaPp]\.?[Mm]\.?)?/,(x,h,ap)=>{time=h+(ap?' '+ap.replace(/\./g,'').toUpperCase():'');return ' '});
-  let toks=line.split(/[\s,;|\t]+/).filter(Boolean),label;if(!toks.length)continue;
+  line=line.replace(/\bfield\s*#?\s*([A-Z0-9]{1,3})\b/i,(x,f)=>{field='Field '+f.toUpperCase();return ' '}).replace(/\bround\s+of\s+(16|32|64|128)\b/i,'R$1');
+  let toks=line.split(/[\s,;|\t]+/).map(t=>t.replace(/^[#(\[]+|[)\]:.]+$/g,'')).filter(t=>t&&!/^(vs?|versus|red|blue|-|–)$/i.test(t)),label;if(!toks.length)continue;
   if(/\b(red|blue)\b/i.test(line)&&!toks.some(t=>/\d{2,}/.test(t)))continue;
-  if(/^(Q|QF|SF|F|R16|R32|R64|P|E)$/i.test(toks[0])&&/^\d+(-\d+)?$/.test(toks[1]||'')){label=toks[0]+toks[1];toks=toks.slice(2)}
+  const w=SWORD.find(([re])=>re.test(toks[0]));if(w)toks[0]=w[1];
+  if(/^(Q|QF|SF|F|R16|R32|R64|R128|P|E)$/i.test(toks[0])&&/^\d+(-\d+)?$/.test(toks[1]||'')){label=toks[0]+(/^R/i.test(toks[0])?'-':'')+toks[1];toks=toks.slice(2)}
   else if(/^\d+$/.test(toks[0])&&toks.length>need){label='Q'+toks[0];toks=toks.slice(1)}
   else if(isTeam(toks[0],prog)&&!/^[A-Z]+\d+(-\d+)?$/i.test(toks[0])&&toks.length<=need){label='Q'+auto}
   else{label=toks[0];toks=toks.slice(1)}
   const teams=toks.filter(t=>isTeam(t,prog)).map(t=>t.toUpperCase()).slice(0,need);if(!teams.length)continue;auto++;
-  out.push({label:label.toUpperCase().slice(0,20),time,red:teams.slice(0,P.red),blue:teams.slice(P.red,need)})}return out}
+  out.push({label:label.toUpperCase().slice(0,20),time,red:teams.slice(0,P.red),blue:teams.slice(P.red,need),...(field?{field}:{})})}return out}
 function applySched(ev,list,replace){const byL=new Map(ev.matches.map(m=>[m.label,m]));const fresh=list.map(m=>({...m,id:(byL.get(m.label)||{}).id||uid()}));
  if(replace)ev.matches=fresh;else for(const m of fresh){const i=ev.matches.findIndex(x=>x.label===m.label);if(i>=0)ev.matches[i]=m;else ev.matches.push(m)}}
+/* VEX Events schedule: the feed replaces every downloaded match, so matches Tournament Manager deleted or
+   regenerated go away. A match keeps its id by label (entries use the label; auton and time-out records use
+   the id); a new match gets an id made from division + label, so every referee's device mints the same one.
+   Matches added by hand stay where they were. A new division (fresh) starts a new list. */
+const feedId=(div,label)=>'d'+div+'-'+label.replace(/[^A-Za-z0-9_.\-]/g,'_');
+function syncSched(ev,list,div,fresh){const old=fresh?ev.matches.filter(m=>m.hand):ev.matches,byL=new Map(old.map(m=>[m.label,m])),inFeed=new Set(list.map(m=>m.label)),used=new Set();
+ const out=list.map(m=>{let id=(byL.get(m.label)||{}).id||feedId(div,m.label);while(used.has(id))id+='_';used.add(id);return{...m,id}});
+ let at=0;for(const m of old){if(inFeed.has(m.label)){at=out.findIndex(x=>x.label===m.label)+1;continue}if(m.hand&&!used.has(m.id)){out.splice(at++,0,m);used.add(m.id)}}
+ ev.matches=out}
 
 /* ---------- export / import ---------- */
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
@@ -846,13 +912,21 @@ const builtinTok=()=>{const c=window.REFLOG_CONFIG;const t=c&&(c.eventsToken||c.
 const reTok=()=>savedTok()||builtinTok();
 const reBase=()=>{const b=LS.get('rl.reBase','');return(typeof b==='string'&&/^https:\/\//.test(b)?b:RE_BASE).replace(/\/+$/,'')};
 class ReErr extends Error{constructor(k,s){super(k);this.k=k;this.s=s}}
-function reMsg(e){const k=e&&e.k;return k==='blocked'?(inClaude?CLAUDE_NOTE:'The browser couldn’t reach VEX Events. You may be offline, or VEX Events may not accept requests from web pages. If so, set a relay address under Advanced, or paste the teams and schedule in the Event tab.'):k==='auth'?'VEX Events didn’t accept the API token. Check it, or request a new one.':k==='rate'?'VEX Events is limiting requests right now. Wait a minute and try again.':k==='notfound'?'VEX Events has no event with that SKU.':k==='notoken'?'Add your VEX Events API token first.':`VEX Events answered with an error${e&&e.s?' ('+e.s+')':''}. Try again in a moment.`}
-async function reGet(path,query){const tok=reTok();if(!tok)throw new ReErr('notoken');const out=[];
- for(let page=1;page<=40;page++){let r;try{r=await fetch(`${reBase()}${path}?${query?query+'&':''}per_page=250&page=${page}`,{headers:{Authorization:'Bearer '+tok,Accept:'application/json'}})}catch(e){throw new ReErr('blocked')}
-  if(r.status===401||r.status===403)throw new ReErr('auth',r.status);if(r.status===429)throw new ReErr('rate',429);if(r.status===404)throw new ReErr('notfound',404);if(!r.ok)throw new ReErr('http',r.status);
-  let j;try{j=await r.json()}catch(e){throw new ReErr('http','unreadable reply')}
+function reMsg(e){const k=e&&e.k;return k==='blocked'?(inClaude?CLAUDE_NOTE:'The browser couldn’t reach VEX Events. You may be offline, or VEX Events may not accept requests from web pages. If so, set a relay address under Advanced, or paste the teams and schedule in the Event tab.'):k==='auth'?'VEX Events didn’t accept the API token. Check it, or request a new one.':k==='rate'?`VEX Events is limiting requests right now, so the app waits until ${fmtT(Math.max(reHold,Date.now()+6e4))} before asking again.`:k==='timeout'?'VEX Events didn’t answer within 15 seconds. Check your signal and try again.':k==='cancel'?'':k==='notfound'?'VEX Events has no event with that SKU.':k==='notoken'?'Add your VEX Events API token first.':`VEX Events answered with an error${e&&e.s?' ('+e.s+')':''}. Try again in a moment.`}
+/* Every device shares one public token, so answers are reused for a minute (o.fresh skips that), each request
+   gives up after 15 s (o.sig cancels it), and after HTTP 429 nothing is sent until VEX Events' Retry-After
+   (or a growing wait) has passed. */
+const RE_WAIT=15e3,RE_TTL=6e4,reCache=new Map();let reHold=0,reHolds=0;
+function reBackoff(r){const h=(r.headers.get('Retry-After')||'').trim(),ms=/^\d+$/.test(h)?h*1e3:Date.parse(h)-Date.now();reHolds++;reHold=Date.now()+Math.min(6e5,Math.max(5e3,ms>0?ms:6e4*2**Math.min(reHolds-1,3)))}
+async function reGet(path,query,o){o=o||{};const tok=reTok();if(!tok)throw new ReErr('notoken');const key=path+'?'+(query||''),c=reCache.get(key),sig=o.sig;
+ if(!o.fresh&&c&&Date.now()-c.at<RE_TTL)return c.data.slice();if(Date.now()<reHold)throw new ReErr('rate',429);const out=[];
+ for(let page=1;page<=40;page++){if(sig&&sig.aborted)throw new ReErr('cancel');let r,j,late=false;const ac=new AbortController(),stop=()=>ac.abort(),tm=setTimeout(()=>{late=true;ac.abort()},RE_WAIT),why=d=>late?'timeout':sig&&sig.aborted?'cancel':d;if(sig)sig.addEventListener('abort',stop);
+  try{try{r=await fetch(`${reBase()}${path}?${query?query+'&':''}per_page=250&page=${page}`,{headers:{Authorization:'Bearer '+tok,Accept:'application/json'},signal:ac.signal})}catch(e){throw new ReErr(why('blocked'))}
+   if(r.status===401||r.status===403)throw new ReErr('auth',r.status);if(r.status===429){reBackoff(r);throw new ReErr('rate',429)}if(r.status===404)throw new ReErr('notfound',404);if(!r.ok)throw new ReErr('http',r.status);
+   try{j=await r.json()}catch(e){throw new ReErr(why('http'),'unreadable reply')}}
+  finally{clearTimeout(tm);if(sig)sig.removeEventListener('abort',stop)}
   out.push(...arr(j&&j.data));const m=j&&j.meta;if(!m||!(+m.current_page<+m.last_page))break}
- return out}
+ reHolds=0;const now=Date.now();for(const[k,v]of reCache)if(now-v.at>RE_TTL)reCache.delete(k);reCache.set(key,{at:now,data:out});return out.slice()}
 const skuOf=s=>{const m=/\b(?:VE|RE)-[A-Z0-9]+-\d{2}-\d{1,8}\b/i.exec(String(s||''));return m?m[0].toUpperCase():''};
 function reProg(p,noId){const c=String(p&&(p.code||p.abbr)||'').toUpperCase().replace(/[\s-]/g,''),n=String(p&&p.name||''),id=p&&+p.id;
  if(['V5RC','VRC','V5'].includes(c))return'V5RC';if(['VIQRC','VIQC','VIQ','IQ'].includes(c))return'VIQRC';if(['VURC','VEXU','VU'].includes(c))return'VURC';
@@ -867,14 +941,23 @@ function reLabel(m){const r=+m.round,i=+m.instance||1,n=+m.matchnum||0,pre={3:'Q
  return(String(m.name||'').replace(/qualifier\s*#?/i,'Q').replace(/practice\s*#?/i,'P').replace(/quarter-?finals?\s*#?/i,'QF').replace(/semi-?finals?\s*#?/i,'SF').replace(/finals?\s*#?/i,'F').replace(/\s+/g,'')||'M'+n).slice(0,20)}
 function reMatches(list,prog){const P=PROG[prog];
  return list.map(m=>{const side=c=>arr(m&&m.alliances).filter(a=>a&&a.color===c).flatMap(a=>arr(a.teams)).map(t=>str(t&&t.team&&(t.team.name||t.team.code),10).toUpperCase().replace(/\s+/g,'')).filter(Boolean);
-  const sc=c=>{const a=arr(m&&m.alliances).find(x=>x&&x.color===c);return a?nn(a.score):null};let red=side('red'),blue=side('blue'),rs=sc('red'),bs=sc('blue');if(!P.blue){red=red.concat(blue);blue=[];rs=rs??bs;bs=null}
+  const sc=c=>{const a=arr(m&&m.alliances).find(x=>x&&x.color===c);return a?nn(a.score):null};let red=side('red'),blue=side('blue'),rs=sc('red'),bs=sc('blue');if(!P.blue){red=red.concat(blue);blue=[];const v=[rs,bs].filter(x=>x!=null);rs=v.length?Math.max(...v):null;bs=null}
   return{label:reLabel(m).toUpperCase(),time:'',sched:str(m&&m.scheduled,40),red:red.slice(0,3),blue:blue.slice(0,3),field:str(m&&m.field,20),scored:!!(m&&m.scored),rs,bs,k:[RO[+m.round]??9,+m.matchnum||0,+m.instance||0]}})
  .filter(m=>m.label).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]).map(({k,...m})=>m)}
-const reTeams=async id=>(await reGet(`/events/${id}/teams`,'')).map(t=>({num:str(t&&t.number,10).toUpperCase().replace(/\s+/g,''),name:str(t&&t.team_name,60),org:str(t&&t.organization,80),city:str(t&&t.location&&t.location.city,40),region:str(t&&t.location&&t.location.region,40),robot:str(t&&t.robot_name,40),grade:str(t&&t.grade,24)})).filter(t=>t.num);
+const reTeams=async(id,o)=>(await reGet(`/events/${id}/teams`,'',o)).map(t=>({num:str(t&&t.number,10).toUpperCase().replace(/\s+/g,''),name:str(t&&t.team_name,60),org:str(t&&t.organization,80),city:str(t&&t.location&&t.location.city,40),region:str(t&&t.location&&t.location.region,40),robot:str(t&&t.robot_name,40),grade:str(t&&t.grade,24)})).filter(t=>t.num);
 const reInfoOf=e=>{const l=(e&&e.location)||{};return{venue:str(l.venue,80),address:str(l.address_1,120),city:str(l.city,60),region:str(l.region,60),country:str(l.country,60),level:str(e&&e.level,30),type:str(e&&e.event_type,30),start:str(e&&e.start,10),end:str(e&&e.end,10)}};
 async function reFind(sku){const e=(await reGet('/events','sku%5B%5D='+encodeURIComponent(sku)))[0];if(!e||!num(e.id))throw new ReErr('notfound');return e}
 const reDivs=e=>arr(e.divisions).map(d=>({id:num(d&&d.id),name:str(d&&d.name,40)||'Division'})).filter(d=>d.id);
-const reSched=(id,div,prog)=>div?reGet(`/events/${id}/divisions/${div}/matches`,'').then(L=>reMatches(L,prog)):Promise.resolve([]);
+const reSched=(id,div,prog,o)=>div?reGet(`/events/${id}/divisions/${div}/matches`,'',o).then(L=>reMatches(L,prog)):Promise.resolve([]);
+/* /events/{id}/teams lists every division. Once this division's matches (or rankings) are out, keep only its
+   teams; before the schedule is published, keep them all. */
+async function divTeams(id,div,divs,all,ms,o){if(!(divs.length>1&&div))return all;const s=new Set(ms.flatMap(m=>m.red.concat(m.blue)));
+ if(!s.size)for(const r of await reGet(`/events/${id}/divisions/${div}/rankings`,'',o).catch(()=>[])){const t=teamKey(r);if(t)s.add(t)}
+ return s.size?all.filter(t=>s.has(t.num)):all}
+/* Add or refresh the downloaded teams in keep; drop teams VEX Events lists for the event but not in keep
+   (another division). Teams typed in by hand stay. */
+function mergeTeams(ev,all,keep){let n=0;if(keep!==all){const ks=new Set(keep.map(t=>t.num)),es=new Set(all.map(t=>t.num));ev.teams=ev.teams.filter(t=>ks.has(t.num)||!es.has(t.num))}
+ for(const t of keep){const x=ev.teams.find(y=>y.num===t.num);if(x)Object.assign(x,t,{name:t.name||x.name});else{ev.teams.push(t);n++}}return n}
 const tokenLine=()=>savedTok()?'<p class="hint">VEX Events API token saved in this browser. <button type="button" class="linkb" data-act="reForget">Remove it</button></p>':'';
 const tokenField=()=>reTok()?tokenLine():'<label>VEX Events API token<input id="reTok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token"></label><p class="hint">Saved only in this browser and sent only to VEX Events. Get one from <a href="https://events.vex.com/api/v2/accessRequest/create" target="_blank" rel="noopener">Request Access</a> on events.vex.com.</p>';
 const keepToken=c=>{const i=c.querySelector('#reTok');if(i&&i.value.trim())LS.set('rl.reToken',i.value.trim().replace(/^Bearer\s+/i,''))};
@@ -901,16 +984,17 @@ function askToken(next){sheet(`<h2 id="sheetTitle">VEX Events API token</h2>${in
 async function reUpdate(){const ev=curEv();if(!ev)return;if(!writable(ev))return toast('This event is view-only for you');if(!ev.sku)return toast('Add the VEX Events SKU in the Event tab first');if(!reTok())return askToken(reUpdate);
  const evId=ev.id,sku=ev.sku,prog=ev.program,say=t=>{const m=S.cur===evId&&$('#reMsg');if(m)m.textContent=t;else toast(t)};say('Updating from VEX Events…');
  try{let id=ev.re&&ev.re.id,divs=ev.re?ev.re.divs:[],div=ev.re?ev.re.div:0;
-  let e=null;try{e=await reFind(sku)}catch(x){if(!id||(x&&['auth','blocked','rate','notoken'].includes(x.k)))throw x}
+  let e=null;try{e=await reFind(sku)}catch(x){if(!id||(x&&['auth','blocked','rate','notoken','timeout'].includes(x.k)))throw x}
+  const was=ev.re?ev.re.div:0;
   if(e){id=e.id;divs=reDivs(e);if(!divs.some(d=>d.id===div))div=(divs[0]||{}).id||0}
   const sel=S.cur===evId&&$('#reDiv');if(sel&&+sel.value)div=+sel.value;
-  const teams=await reTeams(id),L=await reSched(id,div,prog);
+  const q={fresh:true},all=await reTeams(id,q),L=await reSched(id,div,prog,q),teams=await divTeams(id,div,divs,all,L,q),fresh=!!was&&div!==was;
   // re-read: entries, scores, rules or edits made (here or by a co-referee) during the requests are kept
   const cur=S.events.get(evId);if(!cur)return say('That event was deleted before the update finished.');if(cur.sku!==sku||cur.program!==prog)return say('The event’s SKU or program changed during the update. Try Update again.');
-  if(e)cur.info=reInfoOf(e);let nt=0;
-  for(const t of teams){const x=cur.teams.find(y=>y.num===t.num);if(x)Object.assign(x,t,{name:t.name||x.name});else{cur.teams.push(t);nt++}}
-  const before=new Set(cur.matches.map(m=>m.label));applySched(cur,L,false);const nm=L.filter(m=>!before.has(m.label)).length;
-  cur.re={id,div,divs};persistEvent(cur);if(S.cur===evId)liveTick(true);say(`Up to date: ${nt} new team${nt===1?'':'s'} and ${nm} new match${nm===1?'':'es'}. The schedule has ${L.length} match${L.length===1?'':'es'}${L.length?'':' (not posted yet)'}.`)}
+  if(e)cur.info=reInfoOf(e);const nt=mergeTeams(cur,all,teams);
+  const before=new Set(cur.matches.map(m=>m.label)),n0=cur.matches.length;if(L.length||fresh)syncSched(cur,L,div,fresh);const nm=fresh?L.length:L.filter(m=>!before.has(m.label)).length,gone=fresh?0:Math.max(0,n0+nm-cur.matches.length);
+  if(fresh){const o=divs.find(d=>d.id===was),n=divs.find(d=>d.id===div);if(o&&n&&cur.name.endsWith(' · '+o.name))cur.name=cur.name.slice(0,-o.name.length)+n.name}
+  cur.re={id,div,divs};persistEvent(cur);if(S.cur===evId)liveTick(true,{restart:true});say(`Up to date: ${nt} new team${nt===1?'':'s'} and ${nm} new match${nm===1?'':'es'}${gone?`, ${gone} removed`:''}. The schedule has ${L.length} match${L.length===1?'':'es'}${L.length?'':' (not posted yet)'}.`)}
  catch(err){say(reMsg(err))}}
 
 const RE_PIDS={V5RC:1,VURC:4,VIQRC:41};
@@ -932,13 +1016,16 @@ function mountBrowse(el){if(!el)return;
  let prog=PROG[prefs.reProg]?prefs.reProg:((curEv()&&!curEv().sample&&curEv().program)||'V5RC'),data=null,limit=60;
  el.innerHTML=`<div class="seg" role="group" aria-label="Program">${Object.keys(PROG).map(k=>`<button type="button" data-p="${k}" aria-pressed="${k===prog}">${PROG[k].label}</button>`).join('')}</div>
   <div class="tools" style="margin:8px 0 0"><input id="bq" type="search" placeholder="Search name, city or SKU" autocomplete="off" aria-label="Search events"><select id="breg" aria-label="State or region"><option value="">All regions</option></select></div>
-  <p class="hint" id="bStat" role="status">Loading events…</p><div id="bList"></div>
+  <p class="hint" id="bRegOn" hidden></p><p class="hint" id="bStat" role="status">Loading events…</p><div id="bList"></div>
   <div class="actions"><button type="button" class="linkb" id="bRef">Refresh list</button><span class="sp"></span><button type="button" class="linkb" data-act="reOpen">Enter a SKU instead</button></div>`;
  const q=s=>el.querySelector(s),stat=t=>{q('#bStat').textContent=t};
  const row=e=>{const have=[...S.events.values()].some(x=>x.sku===e.sku);return `<button type="button" class="evitem" data-sku="${esc(e.sku)}"><b>${esc(e.name)}</b><span>${esc(fmtRange(e.start,e.end))}${e.city||e.region?' · '+esc([e.city,e.region].filter(Boolean).join(', ')):''}${e.divs.length>1?` · ${e.divs.length} divisions`:''}${have?' · already loaded':''}</span></button>`};
- const draw=()=>{if(!data)return;const t=dayStr(Date.now()),wk=dayStr(Date.now()+7*864e5),qq=q('#bq').value.trim().toLowerCase(),rg=q('#breg').value;
-  const L=data.list.filter(e=>(!rg||e.region===rg)&&(!qq||(e.name+' '+e.city+' '+e.region+' '+e.sku).toLowerCase().includes(qq)));
-  const G=[['Happening now',L.filter(e=>e.start<=t)],['Next 7 days',L.filter(e=>e.start>t&&e.start<=wk)],['Coming up',L.filter(e=>e.start>wk)]];
+ /* Dates are the event's own (local) dates; "today" is this device's local date. A pasted VEX Events link or
+    SKU finds that event in any region. */
+ const draw=()=>{if(!data)return;const t=dayStr(Date.now()),wk=dayStr(Date.now()+7*864e5),raw=q('#bq').value.trim(),sk=skuOf(raw),qq=raw.toLowerCase(),rg=q('#breg').value,end=e=>e.end||e.start;
+  const L=data.list.filter(e=>sk?e.sku===sk:(!rg||e.region===rg)&&(!qq||(e.name+' '+e.city+' '+e.region+' '+e.sku).toLowerCase().includes(qq)));
+  const G=[['Happening now',L.filter(e=>e.start<=t&&end(e)>=t).sort((a,b)=>b.start.localeCompare(a.start)||a.name.localeCompare(b.name))],['Next 7 days',L.filter(e=>e.start>t&&e.start<=wk)],['Coming up',L.filter(e=>e.start>wk)],['Ended in the last few days',L.filter(e=>end(e)<t).sort((a,b)=>end(b).localeCompare(end(a)))]];
+  const ro=q('#bRegOn'),on=!!rg&&!sk;ro.hidden=!on;q('#breg').classList.toggle('on',on);if(on)ro.innerHTML=`Showing only <b>${esc(rg)}</b> · <button type="button" class="linkb" id="bRegClr">Show all regions</button>`;
   let n=0,h='';for(const[g,arr2]of G){if(!arr2.length||n>=limit)continue;const part=arr2.slice(0,limit-n);n+=part.length;h+=`<div class="grp">${g}</div><div class="evlist">${part.map(row).join('')}</div>`}
   if(L.length>n)h+=`<div class="actions"><button type="button" id="bMore">Show ${Math.min(60,L.length-n)} more</button></div>`;
   q('#bList').innerHTML=h||'<p class="none">No events match. Try another region or search, or enter a SKU.</p>';
@@ -947,7 +1034,7 @@ function mountBrowse(el){if(!el)return;
  const load=async force=>{stat('Loading events from VEX Events…');q('#bList').innerHTML='';data=null;
   try{data=await reList(prog,force);const regs=[...new Set(data.list.map(e=>e.region).filter(Boolean))].sort();const sel=q('#breg');sel.innerHTML='<option value="">All regions</option>'+regs.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');sel.value=regs.includes(prefs.reReg)?prefs.reReg:'';limit=60;draw()}
   catch(err){stat(reMsg(err))}};
- el.addEventListener('click',async ev2=>{const p=ev2.target.closest('[data-p]');if(p){prog=p.dataset.p;prefs.reProg=prog;savePrefs();el.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(b===p)));load(false);return}
+ el.addEventListener('click',async ev2=>{if(ev2.target.closest('#bRegClr')){q('#breg').value='';prefs.reReg='';savePrefs();limit=60;draw();return}const p=ev2.target.closest('[data-p]');if(p){prog=p.dataset.p;prefs.reProg=prog;savePrefs();el.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(b===p)));load(false);return}
   const r=ev2.target.closest('.evitem[data-sku]');if(r&&data){const e=data.list.find(x=>x.sku===r.dataset.sku);if(e)pickRE(e,prog,r,stat)}
   const d=ev2.target.closest('[data-div]');if(d&&data){const e=data.list.find(x=>x.sku===d.dataset.sku);if(e)reImport(e,prog,+d.dataset.div,d,stat)}});
  q('#bq').addEventListener('input',()=>{limit=60;draw()});
@@ -960,8 +1047,9 @@ function pickRE(e,prog,rowEl,stat){const have=[...S.events.values()].filter(x=>x
  reImport(e,prog,(e.divs[0]||{}).id||0,rowEl,stat)}
 async function reImport(e,prog,div,btn,stat){if(btn&&btn.dataset.have){setCur(btn.dataset.have);closeSheet();return}if(btn&&btn.disabled)return;
  const dv=e.divs.find(d=>d.id===div),many=e.divs.length>1&&dv;if(btn)btn.disabled=true;if(stat)stat(`Loading ${e.name}…`);
- try{const teams=await reTeams(e.id),matches=await reSched(e.id,div,prog),where=S.db&&S.canWrite?'shared':'device';let full=null;try{full=await reFind(e.sku)}catch(x){}
-  const ev=cleanEvent({name:str(e.name,80-(many?dv.name.length+3:0))+(many?' · '+dv.name:''),program:prog,date:str(e.start,10),sku:e.sku,re:{id:e.id,div,divs:e.divs},info:full?reInfoOf(full):null,teams,matches:matches.map(m=>({...m,id:uid()})),created:Date.now()},uid(),where);
+ try{const all=await reTeams(e.id),matches=await reSched(e.id,div,prog),teams=await divTeams(e.id,div,e.divs,all,matches),where=S.db&&S.canWrite?'shared':'device',box={matches:[]};let full=null;try{full=await reFind(e.sku)}catch(x){}
+  syncSched(box,matches,div,true);
+  const ev=cleanEvent({name:str(e.name,80-(many?dv.name.length+3:0))+(many?' · '+dv.name:''),program:prog,date:str(e.start,10),sku:e.sku,re:{id:e.id,div,divs:e.divs},info:full?reInfoOf(full):null,teams,matches:box.matches,created:Date.now()},uid(),where);
   persistEvent(ev);S.tab=matches.length?'matches':'teams';prefs.tab=S.tab;setCur(ev.id);closeSheet();
   toast(`Loaded ${teams.length} team${teams.length===1?'':'s'} and ${matches.length} match${matches.length===1?'':'es'}${matches.length?'':'. The schedule isn’t posted yet'}`)}
  catch(err){if(btn)btn.disabled=false;const m=reMsg(err);if(stat)stat(m);else toast(m)}}
@@ -971,19 +1059,49 @@ function infoHtml(ev){const I=ev.info;if(!I)return'';const place=[I.address,I.ci
 
 /* ---------- live VEX Events data ---------- */
 const LV={};
-const live=ev=>LV[ev.id]||(LV[ev.id]={at:0,done:0,err:'',rank:null,skills:null,slowAt:0,busy:false});
+const live=ev=>LV[ev.id]||(LV[ev.id]={at:0,done:0,ok:0,e:null,rank:null,skills:null,slowAt:0,busy:false,manual:false,gen:0,ac:null,tried:new Set(),trimmed:0});
 const liveOn=ev=>!!ev&&!!ev.re&&!!ev.re.id&&!inClaude&&!!reTok();
 const teamKey=r=>str(r&&r.team&&(r.team.name||r.team.code),10).toUpperCase().replace(/\s+/g,'');
 function parseRank(L){const o={};for(const r of L){const t=teamKey(r);if(t)o[t]={rank:nn(r.rank),w:nn(r.wins),l:nn(r.losses),t:nn(r.ties),wp:nn(r.wp),ap:nn(r.ap),sp:nn(r.sp),avg:nn(r.average_points),hi:nn(r.high_score)}}return o}
 function parseSkills(L){const o={};for(const r of L){const t=teamKey(r);if(!t)continue;const k=/prog|auto/i.test(String(r&&r.type))?'prog':'driver',cur=(o[t]||(o[t]={}))[k],v={score:nn(r.score),rank:nn(r.rank)};if(!cur||(v.score??-1)>(cur.score??-1))o[t][k]=v}return o}
-const schedSig=ms=>JSON.stringify(ms.map(m=>[m.label,m.time,m.sched,m.red,m.blue,m.field,m.scored,m.rs,m.bs]));
-async function liveTick(force){const ev=curEv();if(!liveOn(ev))return;const L=live(ev),now=Date.now();if(L.busy||(document.hidden&&!force)||(!force&&now-L.at<85e3))return;
- L.busy=true;L.at=now;const id=ev.re.id,div=ev.re.div,evId=ev.id;
- try{if(writable(ev)&&div){const M=await reSched(id,div,ev.program),cur=curEv();if(cur&&cur.id===evId&&M.length){const before=schedSig(cur.matches);applySched(cur,M,false);if(schedSig(cur.matches)!==before)persistEvent(cur)}}
-  if(force||now-L.slowAt>3e5){L.slowAt=now;const[rk,sk]=await Promise.all([div?reGet(`/events/${id}/divisions/${div}/rankings`,'').catch(()=>null):null,reGet(`/events/${id}/skills`,'').catch(()=>null)]);if(rk)L.rank=parseRank(rk);if(sk)L.skills=parseSkills(sk)}
-  L.err=''}catch(e){L.err=reMsg(e)}finally{L.busy=false;L.done=Date.now();const c=curEv();if(c&&c.id===evId&&(S.tab==='matches'||S.tab==='teams'))renderBody()}}
+const schedSig=ms=>JSON.stringify(ms.map(m=>[m.id,m.label,m.time,m.sched,m.red,m.blue,m.field,m.scored,m.rs,m.bs,!!m.hand]));
+const BLIP=['blocked','timeout','http','rate'];
+/* Polls about every 90 s while an event is open (30 s after a blip); skipped while offline or while VEX Events
+   has asked the app to wait. A newer check (Refresh now on a stuck one) cancels the older one. The list is
+   only redrawn when something changed; the status line is updated in place. */
+async function liveTick(force,o){o=o||{};const ev=curEv();if(!liveOn(ev))return;const L=live(ev),now=Date.now();
+ if(navigator.onLine===false||now<reHold){paintLive();return}
+ if((L.busy&&!o.restart)||(document.hidden&&!force)||(!force&&now-L.at<(L.e&&BLIP.includes(L.e.k)?3e4:85e3)))return;
+ if(L.ac)L.ac.abort();const ac=L.ac=new AbortController(),gen=++L.gen,q={sig:ac.signal,fresh:!!o.fresh||!!L.e};
+ L.busy=true;L.at=now;paintLive();const id=ev.re.id,div=ev.re.div,evId=ev.id,rk0=JSON.stringify([L.rank,L.skills]);
+ try{if(writable(ev)&&div){const M=await reSched(id,div,ev.program,q),cur=curEv();
+   if(cur&&cur.id===evId&&M.length){const before=schedSig(cur.matches);syncSched(cur,M,div,false);if(schedSig(cur.matches)!==before)persistEvent(cur);
+    let T=null;try{T=await liveTeams(cur,L,M,q)}catch(e){if(e&&e.k==='cancel')throw e}const c2=curEv();
+    if(T&&c2&&c2.id===evId){const s0=JSON.stringify(c2.teams);mergeTeams(c2,T.all,T.keep);if(JSON.stringify(c2.teams)!==s0)persistEvent(c2)}}}
+  if(force||now-L.slowAt>3e5){L.slowAt=now;const soft=e=>{if(e&&e.k==='cancel')throw e;return null};const[rk,sk]=await Promise.all([div?reGet(`/events/${id}/divisions/${div}/rankings`,'',q).catch(soft):null,reGet(`/events/${id}/skills`,'',q).catch(soft)]);if(rk)L.rank=parseRank(rk);if(sk)L.skills=parseSkills(sk)}
+  if(L.gen===gen){L.e=null;L.ok=Date.now()}}
+ catch(e){if(L.gen===gen)L.e=e&&e.k==='cancel'?L.e:e}
+ finally{if(L.gen===gen){L.busy=false;L.ac=null;L.manual=false;L.done=Date.now();const c=curEv();if(c&&c.id===evId){if(S.tab==='teams'&&JSON.stringify([L.rank,L.skills])!==rk0)renderBody();paintLive()}}}}
+/* Teams in the schedule but not in the team list (added late) get their names, and on a multi-division event
+   the list is trimmed to this division once its schedule is out. /teams is fetched only when needed. */
+async function liveTeams(ev,L,M,q){const inS=new Set(M.flatMap(m=>m.red.concat(m.blue))),have=new Set(ev.teams.map(t=>t.num)),multi=ev.re.divs.length>1;
+ const unknown=[...inS].filter(t=>!have.has(t)&&!L.tried.has(t)),trim=multi&&L.trimmed!==ev.re.div&&ev.teams.some(t=>!inS.has(t.num));if(!unknown.length&&!trim)return null;
+ unknown.forEach(t=>L.tried.add(t));if(multi)L.trimmed=ev.re.div;const all=await reTeams(ev.re.id,q);return{all,keep:multi?all.filter(t=>inS.has(t.num)):all}}
+/* One fixed-height line above the match list; the fuller story is in the Event tab. */
+function liveText(ev){const L=live(ev),up=L.ok?' · last updated '+fmtT(L.ok):'';
+ if(navigator.onLine===false)return'Offline'+up;if(Date.now()<reHold)return'VEX Events is busy · next check '+fmtT(reHold);
+ if(L.busy&&(L.manual||!L.ok))return'Checking VEX Events…';
+ if(L.e)return BLIP.includes(L.e.k)?'VEX Events didn’t answer · retrying':'Can’t update from VEX Events · see Event tab';
+ return L.ok?'Live · checked '+ago(L.ok):'Checking VEX Events…'}
+function liveDetail(ev){if(!liveOn(ev))return'';const L=live(ev),t=L.ok?fmtT(L.ok):'';
+ if(navigator.onLine===false)return`You’re offline.${t?` The schedule and scores were last updated at ${t}.`:''} They update again as soon as you’re back online.`;
+ if(Date.now()<reHold)return`VEX Events asked the app to slow down, so it waits until ${fmtT(reHold)} before checking again.${t?` Last updated at ${t}.`:''}`;
+ if(L.e&&L.ok&&BLIP.includes(L.e.k))return`The check at ${fmtT(L.done)} got no answer from VEX Events (weak signal, or the site is slow). It tries again shortly. Last updated at ${t}.`;
+ if(L.e)return reMsg(L.e);return t?`Schedule and scores last updated from VEX Events at ${t}.`:''}
+function paintLive(){const ev=curEv();if(!ev)return;const s=$('#main .live span'),d=$('#reLive');if(s){const t=liveText(ev);if(s.textContent!==t)s.textContent=t}if(d){const t=liveDetail(ev);if(d.textContent!==t)d.textContent=t}}
 setInterval(()=>liveTick(false),15e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick(false)});
+addEventListener('online',()=>liveTick(true));addEventListener('offline',paintLive);
 
 /* ---------- live sharing between devices (Firebase) ---------- */
 const FB_CFG=(()=>{const c=window.REFLOG_CONFIG&&window.REFLOG_CONFIG.firebase;return c&&typeof c==='object'&&c.projectId&&c.apiKey?c:null})();
@@ -1005,7 +1123,7 @@ async function initFirebase(){if(!roomsOn())return;
   const app=FA.initializeApp(FB_CFG);let fs;try{fs=FF.initializeFirestore(app,{localCache:FF.persistentLocalCache({tabManager:FF.persistentMultipleTabManager()})})}catch(e){fs=FF.getFirestore(app)}
   const cred=await FU.signInAnonymously(FU.getAuth(app));S.fbUid=(cred&&cred.user&&cred.user.uid)||'';S.fb=wrapFS(FF,fs);S.fbErr='';myRooms().forEach(c=>{if(c!==S.cur)peekRoom(c)});S.boundKey=null;ensureBound()}
  catch(e){S.fbErr=String((e&&(e.code||e.message))||'error').slice(0,80);if(prefs.curWhere==='room'&&S.waitCloud)S.slowCloud=true}  // keep the shared event as the choice; offer a way out
- rebuildEvents();shellKey='';renderAll();
+ rebuildEvents();renderAll();const ce=curEv();if(ce&&S.tab==='event')swapCard('shareCard',shareCard(ce));
  const h=/^#join[=-]([A-Za-z0-9-]{8,10})$/.exec(location.hash);if(h){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}const m=await joinRoom(h[1]);if(m)toast(m)}}
 const roomTry=new Map();
 const roomEv=(d,code)=>{const e=based(cleanEvent(d,code,'room'));e.creator=str(d&&d.creator,128);return e};
@@ -1052,17 +1170,17 @@ const hereNow=()=>{const t=Date.now()-6*6e4;return S.people.filter(p=>num(p.at)>
 const inviteLink=code=>location.origin+location.pathname+'#join='+code;
 async function copyText(text,what){try{await navigator.clipboard.writeText(text);toast(what+' copied')}catch(e){sheet(`<h2 id="sheetTitle">${esc(what)}</h2><textarea id="xText" rows="3" readonly>${esc(text)}</textarea><div class="actions"><span class="sp"></span><button type="button" data-act="close">Close</button></div>`,c=>{const t=c.querySelector('#xText');t.focus();t.select()})}}
 function shareCard(ev){if(inClaude||!(ev.where==='device'||ev.where==='room'))return'';
- if(!FB_CFG)return'<section class="card"><h2>Live sharing</h2><p class="hint">Let other referees join this event from their own phones and see each other’s entries live. It needs a free Firebase project connected to this site first; the steps are in the README on GitHub.</p></section>';
- if(ev.where==='room')return `<section class="card"><h2>Live sharing</h2><p class="hint">Send the code or invite link to your other referees. Everyone who joins sees every entry as it’s logged.</p><div class="codebox"><span>Event code</span><b>${esc(fmtCode(ev.id))}</b></div><div class="actions"><button class="primary" data-act="copyLink">Copy invite link</button><button data-act="copyCode">Copy code</button></div><p class="hint" id="hereNow" role="status"></p><div class="actions"><button class="danger" data-act="leaveRoom">Leave on this device</button></div></section>`;
- return `<section class="card"><h2>Live sharing</h2><p class="hint">Share this event so other referees can join with a code and log into it from their own phones. Everyone sees each other’s entries live.</p><div class="actions"><button class="primary" data-act="shareEv"${S.fb?'':' disabled'}>Share this event</button></div>${S.fbErr?`<p class="err">Live sharing couldn’t start (${esc(S.fbErr)}). Check the Firebase setup in the README.</p>`:S.fb?'':'<p class="hint">Connecting to the sharing service…</p>'}</section>`}
+ if(!FB_CFG)return'<section class="card" id="shareCard"><h2>Live sharing</h2><p class="hint">Let other referees join this event from their own phones and see each other’s entries live. It needs a free Firebase project connected to this site first; the steps are in the README on GitHub.</p></section>';
+ if(ev.where==='room')return `<section class="card" id="shareCard"><h2>Live sharing</h2><p class="hint">Send the code or invite link to your other referees. Everyone who joins sees every entry as it’s logged.</p><div class="codebox"><span>Event code</span><b>${esc(fmtCode(ev.id))}</b></div><div class="actions"><button class="primary" data-act="copyLink">Copy invite link</button><button data-act="copyCode">Copy code</button></div><p class="hint" id="hereNow" role="status"></p><div class="actions"><button class="danger" data-act="leaveRoom">Leave on this device</button></div></section>`;
+ return `<section class="card" id="shareCard"><h2>Live sharing</h2><p class="hint">Share this event so other referees can join with a code and log into it from their own phones. Everyone sees each other’s entries live.</p><div class="actions"><button class="primary" data-act="shareEv"${S.fb?'':' disabled'}>Share this event</button></div>${S.fbErr?`<p class="err">Live sharing couldn’t start (${esc(S.fbErr)}). Check the Firebase setup in the README.</p>`:S.fb?'':'<p class="hint">Connecting to the sharing service…</p>'}</section>`}
 
 /* ---------- install on home screen ---------- */
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(S.tab==='event'){shellKey='';renderAll()}});
-addEventListener('appinstalled',()=>{installEvt=null;if(S.tab==='event'){shellKey='';renderAll()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;swapCard('installCard',installCard())});
+addEventListener('appinstalled',()=>{installEvt=null;swapCard('installCard',installCard())});
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 function installCard(){if(inClaude||standalone())return'';const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- return `<section class="card"><h2>Put it on your home screen</h2><p class="hint">It opens full screen like an app, works with no signal, and updates itself whenever you’re online.</p>${installEvt?'<div class="actions"><button class="primary" data-act="install">Install app</button></div>':`<p class="hint">${ios?'In Safari, tap the Share button, then <b>Add to Home Screen</b>.':'Open your browser’s menu and choose <b>Install app</b> or <b>Add to Home Screen</b>.'}</p>`}</section>`}
+ return `<section class="card" id="installCard"><h2>Put it on your home screen</h2><p class="hint">It opens full screen like an app, works with no signal, and updates itself whenever you’re online.</p>${installEvt?'<div class="actions"><button class="primary" data-act="install">Install app</button></div>':`<p class="hint">${ios?'In Safari, tap the Share button, then <b>Add to Home Screen</b>.':'Open your browser’s menu and choose <b>Install app</b> or <b>Add to Home Screen</b>.'}</p>`}</section>`}
 if('serviceWorker' in navigator&&!inClaude&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 
 /* ---------- official rule text ----------
@@ -1225,21 +1343,26 @@ async function saveRules(){const ev=curEv();if(!ev||savingRules||inClaude)return
  savingRules=false;note(savedNote(prog)+(fail?` (${fail} couldn’t be reached)`:''));if(S.tab==='rules')renderBody()}
 
 /* ---------- events wiring ---------- */
+const tabY={},leaveTab=()=>{tabY[S.cur+'|'+S.tab]=scrollY};
 const A={
- tab:b=>{S.tab=b.dataset.tab;prefs.tab=S.tab;savePrefs();renderAll();window.scrollTo(0,0)},
+ tab:b=>{const t=b.dataset.tab;if(t===S.tab){window.scrollTo(0,0);return}leaveTab();S.tab=t;prefs.tab=t;savePrefs();window.scrollTo(0,0);renderAll();const y=tabY[S.cur+'|'+t];if(y!=null)window.scrollTo(0,y)},
  events:()=>{if(!curEv()&&!S.waitCloud){window.scrollTo(0,0);return}openEvents()},close:()=>closeSheet(),
  newBlank:()=>{const ev=curEv(),m=ev&&S.tab==='matches'&&ev.matches.find(x=>x.id===S.open.match);openEntry({match:m?m.label:'',team:S.tab==='teams'&&S.open.team||''})},
  openMatch:b=>{S.open.match=S.open.match===b.dataset.id?null:b.dataset.id;renderBody();if(S.open.match)jump('m-'+S.open.match)},
  openTeam:b=>{S.open.team=S.open.team===b.dataset.t?null:b.dataset.t;renderBody()},
- gotoTeam:b=>{S.tab='teams';S.tq='';S.open.team=b.dataset.t;shellKey='';renderAll();jump('t-'+b.dataset.t)},
- gotoMatch:b=>{S.tab='matches';S.mq='';S.mround='all';S.open.match=b.dataset.id;shellKey='';renderAll();jump('m-'+b.dataset.id)},
+ gotoTeam:b=>{leaveTab();S.tab='teams';S.tq='';S.open.team=b.dataset.t;shellKey='';renderAll();jump('t-'+b.dataset.t)},
+ gotoMatch:b=>{const ev=curEv(),m=ev&&ev.matches.find(x=>x.id===b.dataset.id);if(S.tab!=='matches')leaveTab();S.tab='matches';S.open.match=b.dataset.id;
+  if(m&&!(mfits(m)&&(!mfieldOf(ev)||m.field===mfieldOf(ev)))){S.mq='';S.mround='all';if(mfieldOf(ev)&&m.field!==mfieldOf(ev)){prefs.mfield={...(prefs.mfield||{}),[ev.id]:m.field||''};savePrefs()}shellKey=''}
+  renderAll();jump('m-'+b.dataset.id)},
  new:b=>openEntry({team:b.dataset.t,match:b.dataset.m,outcome:b.dataset.o}),edit:b=>openEntry({id:b.dataset.id}),
  bonus:b=>setAuton(b.dataset.id,{bonus:b.dataset.k}),
  score:b=>openScore(b.dataset.id),
  awp:b=>{const ev=curEv(),m=ev.matches.find(x=>x.id===b.dataset.id);if(!m)return;const k=b.dataset.k==='red'?'awpRed':'awpBlue';setAuton(m.id,{[k]:!(autonFor(m)||{})[k]})},
- mround:b=>{S.mround=b.dataset.k;shellKey='';renderAll()},fout:b=>{S.f.out=b.dataset.k;shellKey='';renderAll()},
+ mround:b=>{S.mround=b.dataset.k;shellKey='';renderAll()},toAll:()=>{toAll=!toAll;renderBody()},fout:b=>{S.f.out=b.dataset.k;shellKey='';renderAll()},
  rule:b=>openRule(b.dataset.k),saveRules:()=>saveRules(),
  toCall:b=>{const ev=curEv();if(!hasTO(ev))return;if(!writable(ev))return toast('This event is view-only for you');const ts=(b.dataset.t||'').split(' ').filter(Boolean);if(!ts.length)return;
+  const k=akey(ts),paint=()=>document.querySelectorAll('[data-act=toCall]').forEach(x=>{const[c,t]=toBtn(toArmed===akey((x.dataset.t||'').split(' ').filter(Boolean)));x.className=c;x.textContent=t});
+  clearTimeout(toArmT);if(toArmed!==k){toArmed=k;paint();toArmT=setTimeout(()=>{toArmed='';paint()},4e3);return}toArmed='';
   const old=toFor(ts);if(old)return toast(toLive(old)?'That alliance’s time-out is already running':'That alliance has already used its time-out');const m=ev.matches.find(x=>x.id===b.dataset.id);
   callTimeout(ev,{id:toId(ts),kind:'timeout',teams:ts,match:m?m.label:'',matchId:m?m.id:'',at:Date.now(),endedAt:0,ref:str(prefs.ref,40)});toast(`3-minute time-out started for ${ts.join(' ')}`)},
  toEnd:b=>{const ev=curEv(),e=S.entries.find(x=>x.id===b.dataset.k&&x.kind==='timeout');if(!e||!writable(ev))return;persistEntry({...e,endedAt:Date.now()},ev.id);toast('Time-out ended early')},
@@ -1253,7 +1376,10 @@ const A={
   for(const t of L){const x=ev.teams.find(y=>y.num===t.num);if(x){if(t.name)x.name=t.name}else{ev.teams.push(t);n++}}ta.value='';persistEvent(ev);toast(`Added ${n} team${n===1?'':'s'}`)},
  schedAdd:()=>sched(false),schedRep:()=>sched(true),
  install:async()=>{if(!installEvt)return;const e=installEvt;installEvt=null;e.prompt();try{await e.userChoice}catch(x){}shellKey='';renderAll()},
- reOpen:()=>openRE(),reUpdate:()=>reUpdate(),liveNow:()=>{const ev=curEv();if(ev&&liveOn(ev)){live(ev).done=0;renderBody();liveTick(true)}},
+ reOpen:()=>openRE(),reUpdate:()=>reUpdate(),liveNow:()=>{const ev=curEv();if(!ev||!liveOn(ev))return;const L=live(ev);
+  if(navigator.onLine===false){paintLive();return toast('You’re offline. It updates as soon as you’re back online.')}
+  if(Date.now()<reHold){paintLive();return toast(`VEX Events asked the app to wait. It checks again at ${fmtT(reHold)}.`)}
+  if(L.busy&&Date.now()-L.at<5e3)return toast('Already checking VEX Events…');L.manual=true;liveTick(true,{restart:L.busy,fresh:true})},
  shareEv:()=>shareEvent(),copyLink:()=>{const ev=curEv();if(ev&&ev.where==='room')copyText(inviteLink(ev.id),'Invite link')},copyCode:()=>{const ev=curEv();if(ev&&ev.where==='room')copyText(fmtCode(ev.id),'Event code')},
  leaveRoom:async()=>{const ev=curEv();if(!ev||ev.where!=='room')return;if(await ask('Leave this shared event?','It’s removed from this device only. Everyone else keeps it, and you can rejoin with the code.','Leave')){if(S.fb&&S.fbUid)S.fb.doc('rooms/'+ev.id+'/people/'+S.fbUid).delete().catch(()=>{});forgetRoom(ev.id);S.cur=null;S.waitCloud=false;rebuildEvents();shellKey='';renderAll();toast('Left the event')}},reForget:()=>{LS.del('rl.reToken');if(!$('#sheet').hidden)closeSheet();shellKey='';renderAll();toast('Token removed from this browser')},
  schedClr:async()=>{const ev=curEv();if(!writable(ev)||!ev.matches.length)return;if(await ask('Clear the schedule?','Matches are removed. Logged entries stay in the log.','Clear schedule')){ev.matches=[];persistEvent(ev)}},
@@ -1276,7 +1402,7 @@ function callTimeout(ev,e){const evId=ev.id,taken=()=>toast('Another referee alr
  S.fb.doc(entColl(ev)+'/'+e.id).once(entBody(e)).then(had=>{if(done)return;done=true;clearTimeout(tm);if(had)taken()},
   er=>{if(done)return;done=true;clearTimeout(tm);if(er&&er.code==='permission-denied')fail(er);else plain()})}
 function sched(replace){const ev=curEv();if(!writable(ev))return toast('This event is view-only for you');const ta=$('#eSched'),L=parseSched(ta.value,ev.program),msg=$('#eSchedMsg');
- if(!L.length){msg.textContent='No matches found. Each line needs a match name and team numbers.';return}applySched(ev,L,replace);ta.value='';persistEvent(ev);msg.textContent=`${replace?'Schedule replaced':'Added or updated'}: ${L.length} match${L.length===1?'':'es'}. Check them in the Matches tab.`}
+ if(!L.length){msg.textContent='No matches found. Each line needs a match name and team numbers.';return}applySched(ev,L.map(m=>({...m,hand:true})),replace);ta.value='';persistEvent(ev);msg.textContent=`${replace?'Schedule replaced':'Added or updated'}: ${L.length} match${L.length===1?'':'es'}. Check them in the Matches tab.`}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b)}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
@@ -1307,12 +1433,12 @@ function cloudReady(){if(S.answered.shared&&(S.answered.mine||!S.uid)&&S.waitClo
 function watchList(where,path){S.db.collection(path).onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const x=d.data();if(x&&x.kind==='event')m.set(d.id,based(cleanEvent(x,d.id,where)))}
   for(const[id,e]of cloudEv[where])if(!m.has(id)&&wq.has(evDoc(e)))m.set(id,e);cloudEv[where]=m;if(!snap.metadata.fromCache)S.answered[where]=true;cloudReady()},()=>{S.answered[where]=true;cloudReady()})}
 initFirebase();
-(async()=>{const c=window.claude;if(!c||!c.use){if(!(roomsOn()&&prefs.curWhere==='room'))S.waitCloud=false;rebuildEvents();shellKey='';renderAll();return}
+(async()=>{const c=window.claude;if(!c||!c.use){if(!(roomsOn()&&prefs.curWhere==='room'))S.waitCloud=false;rebuildEvents();renderAll();return}
  try{const[db,user,dl]=await Promise.all([c.use('db'),c.use('user'),c.use('downloads')]);S.dl=dl||null;
   if(user){try{S.uid=await user.id()}catch(e){}try{if(await user.can('data.write')===false)S.canWrite=false}catch(e){}}
   if(db){S.db=db;watchList('shared','events');if(S.uid)watchList('mine','data/users/'+S.uid);S.boundKey=null;ensureBound()}else{S.waitCloud=false}
  }catch(e){S.waitCloud=false}
- rebuildEvents();shellKey='';renderAll()})();
+ rebuildEvents();renderAll();const w=$('#main .where');if(w)w.outerHTML=whereRadios()})();
 }
 </script>
 </body>
