@@ -1199,7 +1199,7 @@ const myRooms=()=>arr(prefs.rooms).filter(c=>typeof c==='string'&&/^[A-Z2-9]{8}$
 const roomSubs=new Map();
 function wrapFS(F,fs){const sd=x=>({id:x.id,exists:x.exists(),data:()=>x.data(),metadata:x.metadata});
  const D=p=>{const r=F.doc(fs,p);return{id:r.id,path:p,get:async()=>sd(await F.getDoc(r)),cached:async()=>sd(await F.getDocFromCache(r)),set:(d,o)=>o?F.setDoc(r,d,o):F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r),
-  once:d=>F.runTransaction(fs,async t=>{const x=await t.get(r);if(x.exists())return x.data();t.set(r,d);return null}),  // create only if absent; returns the existing data otherwise
+  once:async d=>F.runTransaction(fs,async t=>{const x=await t.get(r);if(x.exists())return x.data();t.set(r,d);return null}),  // create only if absent; returns the existing data otherwise
   onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>n(sd(x)),e)}};
  const C=p=>{const r=F.collection(fs,p),qs=x=>({docs:x.docs.map(sd),size:x.size,empty:x.empty,metadata:x.metadata});return{path:p,doc:id=>D(p+'/'+(id||uid())),get:async()=>qs(await F.getDocs(r)),onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>n(qs(x)),e)}};
  const batch=()=>{const b=F.writeBatch(fs);return{delete:p=>{b.delete(F.doc(fs,p))},commit:()=>b.commit()}};
