@@ -386,7 +386,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 const V5R=[
 ['Safety','S1 Operate safely; unsafe Robots can be disabled|S2 Students need adult supervision|S3 Release form on file for every Student|S4 Robots stay inside the Field|S5 Wear safety glasses'],
 ['General','G1 Treat everyone with respect|G2 Student-centered program|G3 Use common sense|G4 Students meet the eligibility policy|G5 Accidental vs. willful Robot violations'],
-['General game','GG1 Only Drive Team Members in the Alliance Station|GG2 Robot must attend every Match|GG3 Robots on the Field ready to play|GG4 Hands out of the Field|GG5 Replays are rare|GG6 Disqualifications|GG7 Time-outs|GG8 Keep your Robot in one piece|GG9 No hooking or entangling Field Elements|GG10 Red Alliance places last|GG11 Controllers stay connected|GG12 No human interaction in Autonomous|GG13 Rules still apply in Autonomous|GG14 Don’t destroy other Robots|GG15 Offensive Robots get the benefit of the doubt|GG16 Can’t force an opponent into a penalty|GG17 No holding past a 3-count|GG18 Scoring Objects can’t get around the rules'],
+['General game','GG1 Only Drive Team Members in the Alliance Station|GG2 Robot must attend every Match|GG3 Robots on the Field ready to play|GG4 Hands out of the Field|GG5 Replays are rare|GG6 Disqualifications|GG7 Time-outs|GG8 Keep your Robot in one piece|GG9 No hooking or entangling Field Elements|GG10 Red Alliance places last|GG11 Controllers stay connected|GG12 No human interaction in Autonomous|GG13 Rules still apply in Autonomous|GG14 Don’t destroy other Robots|GG15 Offensive Robots get the benefit of the doubt|GG16 Can’t force an opponent into a penalty|GG17 No holding (trapping, pinning) past a 3-count|GG18 Scoring Objects can’t get around the rules'],
 ['Scoring','SC1 Scores checked after the Match settles|SC2 Placed Scoring Objects|SC3 Scored Pin halves|SC4 Toggle set to a color|SC5 Yellow Pin ownership|SC6 Ending in the Midfield|SC7 Autonomous Bonus|SC8 Autonomous Win Point'],
 ['Specific game','SG1 Starting a Match|SG2 Horizontal expansion limit|SG3 Vertical expansion limit|SG4 Keep Scoring Objects in the Field|SG5 Preloads|SG6 Possess at most one Pin and one Cup|SG7 The Autonomous Line|SG8 Midfield and Autonomous Line in Autonomous|SG9 Alliance Goals are protected|SG10 Don’t remove Placed objects from neutral Goals|SG11 Introducing Match Loads|SG12 Endgame restrictions|SG13 Load Zone protections'],
 ['Robot Skills','RSC1 Standard rules apply|RSC2 How Skills Matches differ|RSC3 Scoring Skills Matches|RSC4 Skills Field setup|RSC5 Skills Stop Time'],
@@ -735,7 +735,7 @@ function openEntry(o){const ev=curEv();if(!ev){openEvents();return}if(!writable(
    if(!S.events.has(evId))return err(GONE);if(old&&S.cur===evId){const cur=S.entries.find(x=>x.id===e.id)||null;if(vsig(cur)!==vsig(base))return panel(cur?'changed':'deleted',cur)}
    const ref=q('#fRef').value.trim();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
    if(persistEntry({...e,team:t,match:mOf(),outcome:o,affecting:o==='major'&&q('#fAff').checked,rules:sel.slice(),notes:q('#fNotes').value.trim(),ref,at:old?old.at:Date.now()},evId)===false)return err(GONE);
-   if((!old||ref!==e.ref)&&ref!==(prefs.ref||'')){prefs.ref=ref;savePrefs();beatNow()}/* editing a co-referee's entry keeps your own name */
+   if(!old&&ref&&ref!==prefs.ref){prefs.ref=ref;savePrefs();beatNow()}/* only a new entry sets your name; edits (even of the name) never do */
    renderAll();closeSheet();toast(`${old?'Updated':'Logged'} ${OL[o]} for ${t}`)};
   q('#entForm').onsubmit=s=>{s.preventDefault();save()};
   draw();const sig0=sig();sheetGuard=()=>{if(asked||sig()===sig0)return false;panel('discard');return true};if(!e.team)setTimeout(()=>q('#fTeam').focus(),30)},{full:true,noX:true})}
@@ -1210,7 +1210,7 @@ function sched(replace){const ev=curEv();if(!writable(ev))return toast('This eve
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b)}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!(sheetGuard&&sheetGuard()))closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key==='Tab')return trapTab(e);if(e.key!=='Escape')return;if(!$('#ruleView').hidden)closeRule();else if(!$('#sheet').hidden)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Tab')return trapTab(e);if(e.key!=='Escape')return;if(!$('#ruleView').hidden)closeRule();else if(!$('#sheet').hidden&&!(sheetGuard&&sheetGuard()))closeSheet()});
 $('.tabs').addEventListener('keydown',e=>{const L=[...document.querySelectorAll('.tabs [role=tab]')],i=L.indexOf(document.activeElement),k=e.key;if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(k))return;e.preventDefault();
  const n=L[k==='Home'?0:k==='End'?L.length-1:(i+(k==='ArrowRight'?1:-1)+L.length)%L.length];n.focus();n.click()});
 const IN={mq:v=>S.mq=v,tq:v=>S.tq=v,fq:v=>S.f.q=v,rq:v=>S.rq=v};
