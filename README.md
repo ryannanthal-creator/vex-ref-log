@@ -15,13 +15,13 @@ It is a single `index.html` plus a small `config.js`, a web app manifest, icons 
 - **Scores for scrimmages** — for events set up by hand, open a match and tap **Enter score**; results show the same way and go into the CSV export.
 - **Live sharing** — share an event with a code or invite link; every referee who joins sees each other's entries live, and the app shows who's on the event right now.
 - **Elimination time-outs** (V5RC and VEX U, `<GG7>`) — each elimination alliance's one 3-minute time-out: call it from an elimination match or the Elims filter, and every referee sees the same live countdown, with **End early** and **Undo**. Alliances that have lost are marked eliminated. VIQRC has no time-outs, so it's hidden there. Time-outs are included in the CSV export.
-- **Log** — filter by outcome, rule, referee or text; sort by time, team or match; export CSV or a JSON backup; import a backup to merge.
+- **Log** — filter by outcome, rule, referee or text (accents don't matter); sort by time, team or match; export CSV or a JSON backup; import a backup to merge. Exports download as a file (`<event> <date> ref log.csv` or `.json`); in the iPhone/iPad home-screen app they open the share sheet instead, so you can **Save to Files**, mail or AirDrop them. Where neither works, the app shows the text to copy. The CSV opens cleanly in Excel: the entries table comes first, then autonomous results, time-outs and match results, each under its own title row.
 - **Rules** — every rule number in the current Override (V5RC and VEX U) and Level Up (VIQRC) game manuals, checked against the official rules index. Each safety, general, game, scoring and game-specific rule (S, G, GG, SC and SG) has a short **plain-English summary** written for this app, with what happens if it's broken; the summaries are searchable, leave out detail and are not the official text. Tap a rule, on the Rules tab or with **Read** while logging, to see its summary and its **official wording** from the game manual on events.vex.com (shown in the app when the rules relay below is set up, otherwise opened on VEX's site); links to other rules open in place, and **Add to entry** cites it. **Save official rules for offline use** keeps a copy in that browser for gyms without signal. The short descriptions in the list are the app's own and only help you find a rule; the manual's wording isn't stored in this repo. Custom rule codes can be added per event for mid-season manual updates.
 - **Setup** — paste a team list and a match schedule (from a spreadsheet or Tournament Manager); commas, tabs or spaces all work.
 
 ## On your phone
 
-On phones the tabs sit in a bar along the bottom, the **Log** button floats above it within thumb reach, and the entry form fills the screen with **Save** always visible, even with the keyboard open.
+On phones the tabs sit in a bar along the bottom, the **+ Entry** button floats above it within thumb reach, and the entry form fills the screen with **Save** always visible, even with the keyboard open.
 
 Add it to your home screen to use it like an app: in Safari, tap **Share → Add to Home Screen**; in Chrome on Android, tap **Install app** in the Event tab or the browser menu. Installed, it opens full screen and works with no signal (a service worker in `sw.js` keeps a copy of the app). Whenever you're online it loads the newest version automatically.
 
@@ -51,6 +51,8 @@ Live sharing on the GitHub Pages site uses a free Firebase project (Google's hos
 5. **Authentication → Settings → Authorized domains → Add domain:** `ryannanthal-creator.github.io`.
 6. **Project settings (gear) → General → Your apps → Web (`</>`)**, register an app (no hosting needed), and copy the `firebaseConfig` object it shows.
 7. In `config.js`, replace `firebase: null` with that object, for example `firebase: { apiKey: "…", authDomain: "…", projectId: "…", appId: "…" }`, and commit. The site updates within a couple of minutes.
+
+**If you set sharing up before December 2026, publish the rules again** (step 4) with the current `firestore.rules`. The newer rules let only the referee who shared an event delete it, stop a second referee from restarting a time-out, and limit entry sizes. Until then the app still works under the old rules.
 
 The Firebase web config is designed to be public. Access is controlled by `firestore.rules`: anyone signed in anonymously who knows an event's 8-character code can read and write that event, and nobody can list events, so codes can't be discovered. The free Spark plan (50,000 reads and 20,000 writes a day) is far more than a tournament needs.
 

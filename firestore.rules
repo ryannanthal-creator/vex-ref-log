@@ -1,20 +1,66 @@
 rules_version = '2';
 // Security rules for VEX Ref Log live sharing.
-// Each shared event lives at rooms/{code}. Anyone signed in (anonymously) who
-// knows the 8-character code can read and write that event, but nobody can
-// list rooms, so codes can't be discovered.
+// Each shared event lives at rooms/{code}, with entries/ and people/ under it. Anyone signed in
+// (anonymously) who knows the 8-character code can read and write that event, but nobody can list
+// rooms, so codes can't be discovered.
+// Only the referee who shared an event (its `creator`) can delete it, and nobody can change the
+// creator. Events shared before creators were recorded have none and can still be deleted by any
+// member, as before. Entries and presence can only be added to an event that exists, and size
+// limits keep any one event or entry from growing without bound.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function okCode(room) { return room.matches('^[A-Z2-9]{8}$'); }
+    // existsAfter, so a room and its first entries can also be written together in one batch.
+    function roomExists(room) { return existsAfter(/databases/$(database)/documents/rooms/$(room)); }
+    // Optional fields: either absent, or the right type within a size limit.
+    function optStr(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function optList(d, k, n) { return !(k in d) || (d[k] is list && d[k].size() <= n); }
+    function optNum(d, k) { return !(k in d) || d[k] is number; }
+    function optBool(d, k) { return !(k in d) || d[k] is bool; }
+    function creatorOf(d) { return d.get('creator', null); }
+
+    function validRoom(d) {
+      return d.size() < 40
+        && optStr(d, 'kind', 20) && optStr(d, 'name', 200) && optStr(d, 'program', 10)
+        && optStr(d, 'sku', 60) && optStr(d, 'date', 20) && optStr(d, 'creator', 128)
+        && optList(d, 'teams', 1500) && optList(d, 'matches', 3000) && optList(d, 'customRules', 300)
+        && optNum(d, 'created') && optNum(d, 'updated') && optBool(d, 'sample');
+    }
+    // Log entries, Autonomous records and time-outs.
+    function validEntry(d) {
+      return d.size() < 40
+        && (!('kind' in d) || d.kind in ['entry', 'auton', 'timeout'])
+        && optStr(d, 'team', 20) && optStr(d, 'match', 40) && optStr(d, 'matchId', 100)
+        && optStr(d, 'outcome', 20) && optStr(d, 'notes', 2000) && optStr(d, 'ref', 80) && optStr(d, 'bonus', 10)
+        && optList(d, 'rules', 20) && optList(d, 'teams', 6)
+        && optNum(d, 'at') && optNum(d, 'endedAt')
+        && optBool(d, 'affecting') && optBool(d, 'awpRed') && optBool(d, 'awpBlue');
+    }
+
     match /rooms/{room} {
-      allow get, create, update, delete: if request.auth != null && room.matches('^[A-Z2-9]{8}$');
+      allow get: if signedIn() && okCode(room);
       allow list: if false;
+      allow create: if signedIn() && okCode(room) && validRoom(request.resource.data)
+        && (creatorOf(request.resource.data) == null || creatorOf(request.resource.data) == request.auth.uid);
+      allow update: if signedIn() && okCode(room) && validRoom(request.resource.data)
+        && creatorOf(request.resource.data) == creatorOf(resource.data);
+      allow delete: if signedIn() && okCode(room)
+        && (creatorOf(resource.data) == null || creatorOf(resource.data) == request.auth.uid);
 
       match /entries/{entry} {
-        allow read, write: if request.auth != null;
+        allow read: if signedIn() && okCode(room);
+        allow create: if signedIn() && okCode(room) && roomExists(room) && validEntry(request.resource.data);
+        // A called time-out keeps its start time, so a second referee's tap can't restart the countdown.
+        allow update: if signedIn() && okCode(room) && roomExists(room) && validEntry(request.resource.data)
+          && !(resource.data.get('kind', '') == 'timeout' && request.resource.data.get('at', 0) != resource.data.get('at', 0));
+        allow delete: if signedIn() && okCode(room);
       }
       match /people/{person} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == person;
+        allow read: if signedIn() && okCode(room);
+        allow create, update: if signedIn() && okCode(room) && request.auth.uid == person && roomExists(room)
+          && request.resource.data.size() < 10 && optStr(request.resource.data, 'name', 80) && optNum(request.resource.data, 'at');
+        allow delete: if signedIn() && okCode(room) && request.auth.uid == person;
       }
     }
   }
