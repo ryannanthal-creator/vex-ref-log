@@ -73,7 +73,7 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 .opt{font-weight:400;color:var(--mut);font-size:14px}
 .inl{flex-direction:row;align-items:center;gap:8px;font-weight:500}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;flex-wrap:wrap}
-.seg button{background:var(--bg);border:0;border-right:1px solid var(--line2);padding:0 14px;min-height:42px;font-weight:600}
+.seg button{background:var(--bg);border:0;border-right:1px solid var(--line2);padding:0 14px;min-height:44px;font-weight:600}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg.wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));width:100%}
@@ -94,7 +94,7 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 .all.red .asc{color:var(--red)}
 .all.blue .asc{color:var(--blue)}
 .all.won .asc::after{content:'';display:block;height:4px;border-radius:2px;background:currentColor;margin-top:4px}
-.all.lost .asc{opacity:.45}
+.all.lost .asc{opacity:.7;font-weight:600}
 .result{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font:700 24px/1.1 'Barlow Condensed',sans-serif}
 .result .red{color:var(--red)}
 .result .blue{color:var(--blue)}
@@ -123,7 +123,7 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 .tb.blue{border-top-color:var(--blue)}
 .tb.tw,.tb.auton{border-top-color:var(--ink)}
 .tbh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.tlink{background:none;border:0;padding:0;text-align:left;display:flex;align-items:baseline;gap:8px;min-height:36px}
+.tlink{background:none;border:0;padding:8px 0;margin:-4px 0;text-align:left;display:flex;align-items:baseline;gap:8px;min-height:44px}
 .tlink b,.tn b{font:700 26px/1 'Barlow Condensed',sans-serif}
 .tlink span,.tn small{color:var(--mut);font-size:14px}
 .tlink:hover b{text-decoration:underline}
@@ -316,9 +316,36 @@ details.adv summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .rframe{width:100%;height:min(60vh,560px);border:1px solid var(--line);border-radius:10px;background:#fff}
 .ffoot .ext{display:inline-flex;align-items:center;min-height:50px;padding:0 6px;font-weight:600;white-space:nowrap}
 .rread{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:#16171b;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0/.25)}
+/* toasts sit over the header band, never over the match the ref is working in; only their buttons take taps */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto!important;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(560px,calc(100% - 24px));pointer-events:none}
 .toast[hidden]{display:none}
-.toast button{background:none;border:1px solid #5b5f69;color:var(--amber);border-radius:8px;min-height:38px;padding:0 12px;font-weight:700}
+.toast>div{display:flex;gap:12px;align-items:center;max-width:100%;min-height:44px;background:#2b2e35;color:#fff;border:1px solid #5b5f69;border-left:4px solid var(--amber);border-radius:12px;padding:4px 14px 4px 12px;font-size:15px;line-height:1.3;box-shadow:0 6px 20px rgb(0 0 0/.35)}
+.toast>.act{padding-right:4px}
+.toast button{pointer-events:auto;flex:none;background:none;border:1px solid #6b707a;color:var(--amber);border-radius:8px;min-height:44px;padding:0 14px;font-weight:700}
+/* polish: tap targets, narrow and landscape phones. "body" raises specificity so these win over the media blocks further down. */
+.upnext{padding-top:8px;padding-bottom:8px}.upnext button{min-height:44px}
+.live .linkb,.live button{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;padding:0}
+.byline .linkb{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;padding:0 4px}
+#reBrowse .tools input[type=search]{flex-basis:260px}
+#rcode{text-transform:uppercase}
+body .tchip{flex-wrap:wrap;row-gap:2px}body .asc{flex:none}
+.mlab small.n{font-weight:700;color:var(--ink)}
+@media(max-width:600px){body .mlab .n{display:block}body .mlab small{line-height:1.3}body .lrow{display:flex;flex-wrap:wrap}body .lrow .lx{flex-basis:100%}}
+@media(min-width:601px){body .mhead{grid-template-columns:5.4em minmax(0,1fr) minmax(0,1fr)}.log.days .lrow{grid-template-columns:7.2em 4.2em 5.4em 6.4em minmax(0,1fr)}}
+@media(max-width:374px){body .all{padding:8px 6px 8px 8px;gap:4px}body .asc{min-width:0}body .tchip{font-size:16px}}
+@media(max-width:359px){body .mhead{grid-template-columns:3.9em minmax(0,1fr) minmax(0,1fr)}body .mlab{padding:10px 2px 10px 8px}body .mlab b{font-size:22px}body .mlab b.l1{font-size:18px}body .mlab b.l2{font-size:14px}body .mlab small{font-size:12px}body .all{padding:6px 5px 6px 6px;gap:3px}body .asc{font-size:22px;min-width:0}body .tchip{font-size:15px;gap:4px}body .quick button{font-size:14px;padding:0 2px}}
+@media(max-width:899px) and (orientation:landscape) and (max-height:500px){
+:root{scroll-padding-top:64px}body .mrow,body .trow{scroll-margin-top:64px}
+body .top{padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:4px}
+body .evbtn{flex-direction:row;align-items:baseline;gap:12px;min-height:44px;padding:10px 0 0}
+body .evbtn .n{font-size:22px;flex:0 1 auto}
+body .evbtn .m{flex:0 100 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .tabs button{flex-direction:row;gap:6px;min-height:44px;padding:0 4px;font-size:14px}
+body .tabs svg{width:20px;height:20px}
+body .fab{bottom:calc(54px + env(safe-area-inset-bottom,0px));min-height:48px}
+body main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+body .toast{top:calc(env(safe-area-inset-top,0px) + 4px)}
+}
 @media(min-width:700px){.sheet{align-items:center}.card2{border-radius:16px;padding:24px}.card2.full{padding:0}.bar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"ev sy add"}.sync{padding-bottom:0}}
 @media(max-width:899px){
 .top{padding-bottom:8px}
@@ -335,7 +362,6 @@ details.adv summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7;min-height:56px;padding:0 22px 0 16px;border:0;border-radius:28px;background:var(--amber);color:#211800;font:700 18px/1 Barlow,sans-serif;box-shadow:0 6px 18px rgb(0 0 0/.28)}
 .fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-.toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 .sheet:not([hidden])~.toast,.sheet:not([hidden])~.fab~.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .card2.full{width:100%;height:100%;max-height:none;border-radius:0}
 .sheet:has(.card2.full){align-items:stretch}
@@ -355,7 +381,7 @@ html{scroll-padding-top:90px}
   <div class="bar">
     <button class="evbtn" id="evBtn" data-act="events" aria-haspopup="dialog"><span class="n"><span id="evName">VEX Ref Log</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></span><span class="m" id="evMeta">Match anomaly log</span></button>
     <span class="sync" id="sync"></span>
-    <button class="add" id="addBtn" data-act="newBlank">+ Log</button>
+    <button class="add" id="addBtn" data-act="newBlank" aria-label="Log a new entry">+ Entry</button>
   </div>
   <nav class="tabs" aria-label="Sections">
     <button data-act="tab" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg><span>Matches</span></button><button data-act="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M15 14.9c.6-.3 1.3-.5 2-.5 2 0 3.5 1.4 4 4.6"/></svg><span>Teams</span></button><button data-act="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>Log</span></button><button data-act="tab" data-tab="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/></svg><span>Rules</span></button><button data-act="tab" data-tab="event"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Event</span></button>
@@ -364,7 +390,7 @@ html{scroll-padding-top:90px}
 <main id="main"></main>
 <div id="sheet" class="sheet" hidden><div class="card2" id="sheetCard" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div id="ruleView" class="sheet rv" hidden><div class="card2 full" id="rvCard" role="dialog" aria-modal="true" aria-labelledby="rvTitle"></div></div>
-<button class="fab" type="button" data-act="newBlank" aria-label="Log an entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Log</span></button>
+<button class="fab" type="button" data-act="newBlank" aria-label="Log a new entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Entry</span></button>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="config.js"></script>
 <script>
@@ -537,19 +563,19 @@ const fmtD=d=>{if(!d)return'No date';const x=new Date(d+'T12:00:00');return isNa
 
 /* ---------- markup ---------- */
 const WARN_ICON='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="currentColor" opacity=".2"/><path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v4" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="12" r=".9" fill="currentColor"/></svg>';
-function pips(s){if(!s)return'';let h='';for(let i=0;i<Math.min(s.minor,3);i++)h+='<i class="pip"></i>';if(s.minor>3)h+=`<em>+${s.minor-3}</em>`;for(let i=0;i<Math.min(s.major,2);i++)h+='<i class="pip mj"></i>';if(s.major>2)h+=`<em>+${s.major-2}</em>`;if(s.disabled)h+='<i class="pip ds"></i>';
- const t=[s.minor&&s.minor+' minor',s.major&&s.major+' major',s.disabled&&s.disabled+' disabled'].filter(Boolean).join(', ');return h?`<span class="pips" title="${t}" aria-label="${t}">${h}</span>`:''}
+function pips(s,where){if(!s)return'';let h='';for(let i=0;i<Math.min(s.minor,3);i++)h+='<i class="pip"></i>';if(s.minor>3)h+=`<em>+${s.minor-3}</em>`;for(let i=0;i<Math.min(s.major,2);i++)h+='<i class="pip mj"></i>';if(s.major>2)h+=`<em>+${s.major-2}</em>`;if(s.disabled)h+='<i class="pip ds"></i>';
+ const t=[s.minor&&s.minor+' minor',s.major&&s.major+' major',s.disabled&&s.disabled+' disabled'].filter(Boolean).join(', ')+(where?' in '+esc(where):'');return h?`<span class="pips" title="${t}" aria-label="${t}">${h}</span>`:''}
 const sumText=s=>s&&(s.minor||s.major||s.disabled)?[`${s.minor} Minor`,`${s.major} Major`].concat(s.disabled?[`${s.disabled} Disabled`]:[]).join(' · '):'Clean so far';
 const warnBox=w=>w.length?`<div class="warn">${WARN_ICON}<div>${w.map(x=>`<div>${x}</div>`).join('')}<small>Check that rule’s violation notes: repeated Minors can become a Major.</small></div></div>`:'';
 const rulesHtml=r=>r.map(c=>`<b class="rc">&lt;${esc(c)}&gt;</b>`).join(' ');
-const entRow=e=>`<button class="ent" data-act="edit" data-id="${esc(e.id)}"><span class="l1"><span class="tag t-${e.outcome}">${OL[e.outcome]}</span>${e.affecting?'<span class="aff">Match affecting</span>':''}${rulesHtml(e.rules)}</span>${e.notes?`<span class="nt">${esc(e.notes)}</span>`:''}<span class="meta">${[esc(e.match),fmtT(e.at),esc(e.ref)].filter(Boolean).join(' · ')}</span></button>`;
+const entRow=e=>`<button class="ent" data-act="edit" data-id="${esc(e.id)}"><span class="l1"><span class="tag t-${e.outcome}">${OL[e.outcome]}</span>${e.affecting?'<span class="aff">Match affecting</span>':''}${rulesHtml(e.rules)}</span>${e.notes?`<span class="nt">${esc(e.notes)}</span>`:''}<span class="meta">${[esc(e.match),dayFmt(curEv(),viol())(e.at),esc(e.ref)].filter(Boolean).join(' · ')}</span></button>`;
 const quick=(t,m)=>`<div class="quick">${OUTS.map(o=>`<button class="q-${o}" data-act="new" data-t="${esc(t)}" data-m="${esc(m)}" data-o="${o}">${o==='disabled'?'Disable':OL[o]}</button>`).join('')}</div>`;
 const emptyBox=(h,p,btn,tab)=>`<div class="empty"><h2>${h}</h2><p>${p}</p>${btn?`<button class="primary" data-act="tab" data-tab="${tab}">${btn}</button>`:''}</div>`;
 
 const V={};
 V.matches={
  shell:ev=>`${ev.sample?'<p class="sample">Example event with sample entries. Pick a real event from the event menu at the top.</p>':''}<div class="tools"><div class="seg" role="group" aria-label="Round">${[['all','All'],['Q','Quals'],['E','Elims'],['P','Practice']].map(([k,l])=>`<button data-act="mround" data-k="${k}" aria-pressed="${S.mround===k}">${l}</button>`).join('')}</div><select id="mfield" aria-label="Field" hidden></select><input id="mq" type="search" placeholder="Find a team or match" value="${esc(S.mq)}" aria-label="Find a team or match" autocomplete="off"></div><div id="body"></div>`,
- body:ev=>{if(!ev.matches.length)return ev.sku?`<div class="empty"><h2>No schedule yet</h2><p>Pull it from VEX Events once it’s posted, paste it in the Event tab, or log by team with + Log.</p><div class="actions"><button class="primary" data-act="reUpdate">Load schedule from VEX Events</button><button data-act="tab" data-tab="event">Paste a schedule</button></div></div>`:emptyBox('No schedule yet','Load an event from VEX Events, paste your match list in the Event tab, or log by team with + Log. A schedule is optional.','Add a schedule','event');
+ body:ev=>{if(!ev.matches.length)return ev.sku?`<div class="empty"><h2>No schedule yet</h2><p>Pull it from VEX Events once it’s posted, paste it in the Event tab, or log by team with + Entry.</p><div class="actions"><button class="primary" data-act="reUpdate">Load schedule from VEX Events</button><button data-act="tab" data-tab="event">Paste a schedule</button></div></div>`:emptyBox('No schedule yet','Load an event from VEX Events, paste your match list in the Event tab, or log by team with + Entry. A schedule is optional.','Add a schedule','event');
   const q=S.mq.trim().toUpperCase(),ST=stats(),fld=mfieldOf(ev),pool=ev.matches.filter(m=>!fld||m.field===fld);
   const nx=ev.re||ev.matches.some(m=>m.scored)?pool.find(m=>!m.scored):null,L=liveOn(ev)?live(ev):null;
   const ms=pool.filter(m=>(S.mround==='all'||roundOf(m.label)===S.mround)&&(!q||m.label.startsWith(q)||m.red.concat(m.blue).some(t=>t.includes(q))));
@@ -561,8 +587,9 @@ V.matches={
 const mfieldOf=ev=>{const f=(prefs.mfield||{})[ev.id]||'';return ev.matches.some(m=>m.field===f)?f:''};
 const mtime=m=>{if(m.sched){const d=new Date(m.sched);if(!isNaN(d))return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}return m.time||''};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
-function matchRow(ev,m,ST,nx,fld){const P=PROG[ev.program],open=S.open.match===m.id,n=viol().filter(e=>e.match===m.label).length,tm=mtime(m);
- const ch=ts=>ts.map(t=>`<span class="tchip"><b>${esc(t)}</b>${pips(ST.get(t))}</span>`).join('')||'<span class="tbd">TBD</span>',R=resultOf(ev,m);
+function matchRow(ev,m,ST,nx,fld){const P=PROG[ev.program],open=S.open.match===m.id,here=viol().filter(e=>e.match===m.label),n=here.length,tm=mtime(m);
+ const HS=new Map();for(const e of here){const s=HS.get(e.team)||{minor:0,major:0,disabled:0,note:0};s[e.outcome]++;HS.set(e.team,s)}/* pips count this match only; event totals are in the open match and the Teams tab */
+ const ch=ts=>ts.map(t=>`<span class="tchip"><b>${esc(t)}</b>${pips(HS.get(t),m.label)}</span>`).join('')||'<span class="tbd">TBD</span>',R=resultOf(ev,m);
  const st=side=>!R||!R.win?'':R.win==='tie'?' tied':R.win===side?' won':' lost';
  const strip=(cls,ts,v,state)=>`<span class="all ${cls}${state}"><span class="ts">${ch(ts)}</span>${v!=null?`<b class="asc">${v}</b>`:''}</span>`;
  const al=P.blue?strip('red',m.red,R?R.rs:null,st('red'))+strip('blue',m.blue,R?R.bs:null,st('blue')):strip('tw',m.red,R?R.rs:null,'');
@@ -601,24 +628,29 @@ function teamRow(ev,t,s,LR){const open=S.open.team===t,w=warns(s?s.list:[]),R=LR
   det=`<div class="tdet">${facts.length?`<div class="facts">${facts.map(f=>`<div>${f}</div>`).join('')}</div>`:''}${warnBox(w)}${list.length?list.map(entRow).join(''):'<p class="none">Nothing logged for this team.</p>'}${ms.length?`<div class="lbl">Matches</div><div class="chips">${ms.map(m=>{const R=resultOf(ev,m),red=m.red.includes(t),two=P.blue,my=R?(two&&!red?R.bs:R.rs):null,op=R&&two?(red?R.bs:R.rs):null,wl=R&&R.win?(R.win==='tie'?'T':(R.win==='red')===red?'W':'L'):'';return `<button class="chip${wl?' r'+wl:''}" data-act="gotoMatch" data-id="${esc(m.id)}">${esc(m.label)}${R?` <small>${wl?wl+' ':''}${my}${op!=null?'–'+op:''}</small>`:mtime(m)?` <small>${esc(mtime(m))}</small>`:''}</button>`}).join('')}</div>`:''}${quick(t,'')}</div>`}
  return `<article class="trow${open?' open':''}" id="t-${esc(t)}"><button class="thead" data-act="openTeam" data-t="${esc(t)}" aria-expanded="${open}"><span class="tn"><b>${esc(t)}</b><small>${esc(teamName(ev,t))}${rline?`<span class="tmeta">${esc(rline)}</span>`:''}</small></span><span class="cts">${c}${w.length?'<span class="wdot" title="Repeated Minors">!</span>':''}</span></button>${det}</article>`}
 
+/* Log times carry the day once the event runs past one day or an entry isn't from today; search ignores accents (nandu finds Ñandú) */
+function dayFmt(ev,L){const now=Date.now(),k=t=>new Date(t).toDateString(),td=k(now),I=(ev&&ev.info)||{};let lo=now,many=!!(I.start&&I.end&&I.end>I.start);
+ for(const e of L)if(e.at){if(k(e.at)!==td)many=true;if(e.at<lo)lo=e.at}
+ if(!many)return fmtT;const o=now-lo<6*864e5?{weekday:'short'}:{month:'short',day:'numeric'};return at=>at?new Date(at).toLocaleDateString([],o)+' '+fmtT(at):''}
+const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 V.log={
  shell:()=>`<div class="tools"><div class="seg" role="group" aria-label="Outcome">${[['all','All']].concat(OUTS.map(o=>[o,OL[o]])).map(([k,l])=>`<button data-act="fout" data-k="${k}" aria-pressed="${S.f.out===k}">${l}</button>`).join('')}</div></div>
-  <div class="tools"><input id="fq" type="search" placeholder="Search teams, matches, notes" value="${esc(S.f.q)}" aria-label="Search the log" autocomplete="off"><select id="frule" aria-label="Rule"></select><select id="fref" aria-label="Referee"></select><select id="fsort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="team">By team</option><option value="match">By match</option></select></div>
+  <div class="tools"><input id="fq" type="search" placeholder="Team, match or note" value="${esc(S.f.q)}" aria-label="Search the log" autocomplete="off"><select id="frule" aria-label="Rule"></select><select id="fref" aria-label="Referee"></select><select id="fsort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="team">By team</option><option value="match">By match</option></select></div>
   <div id="body"></div><div class="actions"><button data-act="export" data-k="csv">Export CSV</button><button data-act="export" data-k="json">Export backup</button><button data-act="import">Import backup</button></div>`,
  mount:()=>{$('#fsort').value=S.f.sort},
- body:ev=>{if(!viol().length)return emptyBox('The log is empty','Entries show up here as you log them from a match, a team, or + Log.');
-  const f=S.f,q=f.q.trim().toLowerCase();let L=viol();
+ body:ev=>{if(!viol().length)return emptyBox('The log is empty','Entries show up here as you log them from a match, a team, or + Entry.');
+  const f=S.f,q=fold(f.q.trim()),tf=dayFmt(ev,viol());let L=viol();
   if(f.out!=='all')L=L.filter(e=>e.outcome===f.out);if(f.rule)L=L.filter(e=>e.rules.includes(f.rule));if(f.ref)L=L.filter(e=>e.ref===f.ref);
-  if(q)L=L.filter(e=>(e.team+' '+e.match+' '+e.notes+' '+e.rules.join(' ')+' '+e.ref).toLowerCase().includes(q));
+  if(q)L=L.filter(e=>fold(e.team+' '+teamName(ev,e.team)+' '+e.match+' '+e.notes+' '+e.rules.join(' ')+' '+e.ref).includes(q));
   const mi=new Map(ev.matches.map((m,i)=>[m.label,i])),pos=e=>mi.has(e.match)?mi.get(e.match):1e9;
   L.sort(f.sort==='old'?(a,b)=>a.at-b.at:f.sort==='team'?(a,b)=>tsort(a.team,b.team)||a.at-b.at:f.sort==='match'?(a,b)=>pos(a)-pos(b)||a.at-b.at:(a,b)=>b.at-a.at);
   const c={minor:0,major:0,disabled:0,note:0};L.forEach(e=>c[e.outcome]++);
-  return `<p class="sum"><b>${L.length}</b> ${L.length===1?'entry':'entries'} · ${c.minor} Minor · ${c.major} Major · ${c.disabled} Disabled · ${c.note} Note${c.note===1?'':'s'}</p><div class="log">${L.map(e=>`<button class="lrow" data-act="edit" data-id="${esc(e.id)}"><span class="lt">${fmtT(e.at)}</span><span class="lm">${esc(e.match)||'—'}</span><span class="lteam">${esc(e.team)}</span><span><span class="tag t-${e.outcome}">${OL[e.outcome]}</span></span><span class="lx">${rulesHtml(e.rules)}${e.affecting?'<span class="aff">Match affecting</span>':''}${e.notes?`<span class="nt">${esc(e.notes)}</span>`:''}${e.ref?`<span class="meta">${esc(e.ref)}</span>`:''}</span></button>`).join('')||'<p class="none">Nothing fits these filters.</p>'}</div>`},
+  return `<p class="sum"><b>${L.length}</b> ${L.length===1?'entry':'entries'} · ${c.minor} Minor · ${c.major} Major · ${c.disabled} Disabled · ${c.note} Note${c.note===1?'':'s'}</p><div class="log${tf===fmtT?'':' days'}">${L.map(e=>`<button class="lrow" data-act="edit" data-id="${esc(e.id)}"><span class="lt">${tf(e.at)}</span><span class="lm">${esc(e.match)||'—'}</span><span class="lteam">${esc(e.team)}</span><span><span class="tag t-${e.outcome}">${OL[e.outcome]}</span></span><span class="lx">${rulesHtml(e.rules)}${e.affecting?'<span class="aff">Match affecting</span>':''}${e.notes?`<span class="nt">${esc(e.notes)}</span>`:''}${e.ref?`<span class="meta">${esc(e.ref)}</span>`:''}</span></button>`).join('')||'<p class="none">Nothing fits these filters.</p>'}</div>`},
  after:()=>{for(const[id,vals,all,key]of[['frule',usedRules(),'All rules','rule'],['fref',refs(),'All referees','ref']]){const s=$('#'+id);if(!s||document.activeElement===s)continue;s.innerHTML=`<option value="">${all}</option>`+vals.map(x=>`<option value="${esc(x)}">${id==='frule'?'&lt;'+esc(x)+'&gt;':esc(x)}</option>`).join('');if(!vals.includes(S.f[key]))S.f[key]='';s.value=S.f[key]}}};
 
 V.rules={
  shell:ev=>{const P=PROG[ev.program];return `<p class="pinfo"><b>${P.long}</b> · ${P.game}. Tap a rule for a quick summary and its official wording in the <a href="${ruleIndexUrl(ev.program)}" target="_blank" rel="noopener">game manual on events.vex.com</a>${RELAY?'':' (it opens on VEX’s site)'}. Summaries are written for this app and leave out detail. They aren’t the official text; the manual and the <a href="${P.qa.replace('tag/','')}" target="_blank" rel="noopener">official Q&amp;A</a> govern.</p>${inClaude||!RELAY?'':`<div class="actions" style="margin:-4px 0 12px"><button type="button" data-act="saveRules">Save official rules for offline use</button><span class="hint" id="rulesSaved">${savedNote(ev.program)}</span></div>`}<div class="tools"><input id="rq" type="search" placeholder="Search: SG6, holding, expansion" value="${esc(S.rq)}" aria-label="Search rules" autocomplete="off"></div><div id="body"></div>
-  <section class="card" style="margin-top:20px"><h2>Add a rule code</h2><p class="hint">Manuals update during the season. Add a new or renumbered rule so it shows up in the picker for this event.</p><form id="ruleForm" class="row"><label>Code<input id="rcode" placeholder="SG14" maxlength="12" required style="width:8em"></label><label class="grow">Short label<input id="rlabel" placeholder="What it covers" maxlength="80"></label><button class="primary">Add rule</button></form></section>`},
+  <section class="card" style="margin-top:20px"><h2>Add a rule code</h2><p class="hint">Manuals update during the season. Add a new or renumbered rule so it shows up in the picker for this event.</p><form id="ruleForm" class="row"><label>Code<input id="rcode" placeholder="SG14" maxlength="12" required style="width:8em" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="rErr"></label><label class="grow">Short label<input id="rlabel" placeholder="What it covers" maxlength="80"></label><button class="primary">Add rule</button></form><p class="err" id="rErr" role="alert"></p></section>`},
  body:ev=>{const P=PROG[ev.program],q=S.rq.trim().toLowerCase().replace(/[<>]/g,''),cnt={};viol().forEach(e=>e.rules.forEach(r=>cnt[r]=(cnt[r]||0)+1));
   const R=rulesFor(ev).filter(r=>!q||r.code.toLowerCase().startsWith(q)||r.label.toLowerCase().includes(q)||(!r.custom&&rulePreview(ev.program,r.code).toLowerCase().includes(q)));if(!R.length)return`<p class="none">No rule fits “${esc(S.rq)}”.</p>`;
   return [...new Set(R.map(r=>r.sec))].map(s=>`<section class="rsec"><h3>${esc(s)}</h3>${R.filter(r=>r.sec===s).map(r=>{const pv=r.custom?'':rulePreview(ev.program,r.code);return `<button type="button" class="rrow" data-act="rule" data-k="${esc(r.code)}"><b class="rc">&lt;${esc(r.code)}&gt;</b><span>${esc(r.label)}${pv?`<span class="pv">${esc(pv)}</span>`:''}</span>${cnt[r.code]?`<span class="cnt">${cnt[r.code]} logged</span>`:'<span></span>'}<span class="go" aria-hidden="true">›</span></button>`}).join('')}</section>`).join('')}};
@@ -661,7 +693,12 @@ function sheet(html,mount,opt){opt=opt||{};lastFocus=document.activeElement;cons
  const h=c.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
 function closeSheet(){$('#sheet').hidden=true;$('#sheetCard').innerHTML='';document.body.style.overflow='';if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true})}
-function toast(msg,act){const el=$('#toast');el.innerHTML=`<span>${esc(msg)}</span>${act?`<button type="button" id="toastAct">${esc(act.label)}</button>`:''}`;el.hidden=false;if(act)$('#toastAct').onclick=()=>{el.hidden=true;act.fn()};clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},act?6500:2800)}
+/* A plain message replaces the last plain one. One with an action (Undo) keeps its whole window: later messages stack under it. */
+function toast(msg,act){const box=$('#toast'),drop=n=>{clearTimeout(n._t);n.remove()};for(const n of[...box.children])if(!n._act)drop(n);while(box.children.length>2)drop(box.firstElementChild);
+ const n=document.createElement('div');n._act=!!act;if(act)n.className='act';n.innerHTML=`<span>${esc(msg)}</span>${act?`<button type="button">${esc(act.label)}</button>`:''}`;
+ const gone=()=>{drop(n);if(!box.children.length)box.hidden=true};
+ if(act){box.querySelectorAll('#toastAct').forEach(b=>b.removeAttribute('id'));const b=n.querySelector('button');b.id='toastAct';b.onclick=()=>{gone();act.fn()}}
+ box.append(n);box.hidden=false;n._t=setTimeout(gone,act?6500:2800)}
 function ask(title,msg,label){return new Promise(res=>sheet(`<h2 id="sheetTitle">${esc(title)}</h2><p>${esc(msg)}</p><div class="actions"><span class="sp"></span><button type="button" id="aNo">Cancel</button><button type="button" class="danger solid" id="aYes">${esc(label)}</button></div>`,c=>{c.querySelector('#aNo').onclick=()=>{closeSheet();res(false)};c.querySelector('#aYes').onclick=()=>{closeSheet();res(true)}}))}
 
 /* ---------- entry form ---------- */
@@ -739,15 +776,27 @@ function applySched(ev,list,replace){const byL=new Map(ev.matches.map(m=>[m.labe
  if(replace)ev.matches=fresh;else for(const m of fresh){const i=ev.matches.findIndex(x=>x.label===m.label);if(i>=0)ev.matches[i]=m;else ev.matches.push(m)}}
 
 /* ---------- export / import ---------- */
-const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-function buildCSV(ev){const rows=[['Time','Match','Team','Outcome','Match affecting','Rules','Notes','Referee']].concat(viol().slice().sort((a,b)=>a.at-b.at).map(e=>[new Date(e.at).toLocaleString(),e.match,e.team,OL[e.outcome],e.affecting?'Yes':'',e.rules.map(r=>'<'+r+'>').join(' '),e.notes,e.ref]));
- const auto=S.entries.filter(e=>e.kind==='auton'&&(e.bonus||e.awpRed||e.awpBlue));if(auto.length){rows.push([],['Match','Autonomous Bonus','Red AWP','Blue AWP']);auto.forEach(a=>rows.push([a.match,a.bonus,a.awpRed?'Yes':'',a.awpBlue?'Yes':'']))}
- const tos=S.entries.filter(e=>e.kind==='timeout').sort((a,b)=>a.at-b.at);if(tos.length){rows.push([],['Alliance','Time-out before','Called at','Ended early','Referee']);tos.forEach(e=>rows.push([e.teams.join(' '),e.match,new Date(e.at).toLocaleString(),e.endedAt?new Date(e.endedAt).toLocaleTimeString():'',e.ref]))}
- const played=ev.matches.filter(m=>resultOf(ev,m));if(played.length){rows.push([],PROG[ev.program].blue?['Match','Red teams','Blue teams','Red score','Blue score','Winner']:['Match','Teams','Score']);played.forEach(m=>{const R=resultOf(ev,m);rows.push(PROG[ev.program].blue?[m.label,m.red.join(' '),m.blue.join(' '),R.rs,R.bs,R.win==='tie'?'Tie':R.win==='red'?'Red':'Blue']:[m.label,m.red.join(' '),R.rs])})}
- return rows.map(r=>r.map(csvCell).join(',')).join('\r\n')}
-async function doExport(k){const ev=curEv();if(!ev)return;const base=(ev.name.replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'')||'event').slice(0,40),name=`${base}-anomaly-log.${k}`;
- const data=k==='csv'?buildCSV(ev):JSON.stringify({app:'vex-ref-log',version:1,exported:Date.now(),event:evBody(ev),entries:S.entries},null,1);
- if(S.dl){try{await S.dl.save({filename:name,data});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
+/* Spreadsheet formula guard: = + @ tab CR always; a leading - only when it isn't a plain number like "-10 pts" (a call or DDE needs ( or |) */
+const csvRisky=s=>/^[=+@\t\r]/.test(s)||(s[0]==='-'&&!/^-+$/.test(s)&&!/^-\d[^(|]*$/.test(s));
+const csvCell=v=>{let s=String(v??'');if(csvRisky(s))s="'"+s;return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+/* One file: the entries table first (its header is row 1), then each extra table after a blank row, a title row and its own header. Every row has 8 cells. */
+function buildCSV(ev){const W=8,rows=[['Time','Match','Team','Outcome','Match affecting','Rules','Notes','Referee']].concat(viol().slice().sort((a,b)=>a.at-b.at).map(e=>[new Date(e.at).toLocaleString(),e.match,e.team,OL[e.outcome],e.affecting?'Yes':'',e.rules.map(r=>'<'+r+'>').join(' '),e.notes,e.ref]));
+ const sec=(title,head,body)=>{if(body.length)rows.push([],[title],head,...body)},cap=v=>v?v[0].toUpperCase()+v.slice(1):'';
+ sec('Autonomous',['Match','Autonomous Bonus','Red AWP','Blue AWP'],S.entries.filter(e=>e.kind==='auton'&&(e.bonus||e.awpRed||e.awpBlue)).map(a=>[a.match,cap(a.bonus),a.awpRed?'Yes':'',a.awpBlue?'Yes':'']));
+ sec('Elimination time-outs',['Alliance','Time-out before','Called at','Ended early','Referee'],S.entries.filter(e=>e.kind==='timeout').sort((a,b)=>a.at-b.at).map(e=>[e.teams.join(' '),e.match,new Date(e.at).toLocaleString(),e.endedAt?new Date(e.endedAt).toLocaleTimeString():'',e.ref]));
+ const two=PROG[ev.program].blue;sec('Match results',two?['Match','Red teams','Blue teams','Red score','Blue score','Winner']:['Match','Teams','Score'],ev.matches.filter(m=>resultOf(ev,m)).map(m=>{const R=resultOf(ev,m);return two?[m.label,m.red.join(' '),m.blue.join(' '),R.rs,R.bs,R.win==='tie'?'Tie':R.win==='red'?'Red':'Blue']:[m.label,m.red.join(' '),R.rs]}));
+ return rows.map(r=>r.concat(Array(W).fill('')).slice(0,W).map(csvCell).join(',')).join('\r\n')}
+const exportName=(ev,ext)=>`${(ev.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim()||'Event').slice(0,60).trim()} ${ev.date||today()} ref log.${ext}`;
+const iosHomeApp=()=>{const n=navigator;return(n.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))&&(/iP(hone|ad|od)/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1))};
+/* true when the file was handed over (downloaded, shared, or the share sheet was dismissed) */
+async function saveFile(name,text,type){const blob=new Blob([text],{type});
+ if(iosHomeApp()){/* home-screen apps on iPhone and iPad can't download, so offer the share sheet (Save to Files, Mail, AirDrop) */
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return true}return false}
+ try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);toast('Downloaded '+name);return true}catch(e){return false}}
+async function doExport(k){const ev=curEv();if(!ev)return;const name=exportName(ev,k),csv=k==='csv';
+ const data=csv?buildCSV(ev):JSON.stringify({app:'vex-ref-log',version:1,exported:Date.now(),event:evBody(ev),entries:S.entries},null,1),file=csv?'\uFEFF'+data:data;/* the BOM makes Excel read the CSV as UTF-8 */
+ if(S.dl){try{await S.dl.save({filename:name,data:file});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
+ else if(!inClaude&&await saveFile(name,file,csv?'text/csv;charset=utf-8':'application/json'))return;
  sheet(`<h2 id="sheetTitle">${esc(name)}</h2><p class="hint">Downloads aren’t available here, so copy the text and paste it into a file or a note.</p><textarea id="xText" rows="10" readonly>${esc(data)}</textarea><div class="actions"><span class="sp"></span><button type="button" data-act="close">Close</button><button type="button" class="primary" id="xCopy">Copy</button></div>`,c=>{
   c.querySelector('#xCopy').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('Copied')}catch(e){const t=c.querySelector('#xText');t.focus();t.select();toast('Text selected. Copy it from here.')}}})}
 function openImport(){const ev=curEv();if(!ev||!writable(ev)){toast('This event is view-only for you');return}
@@ -1175,7 +1224,10 @@ $('#main').addEventListener('input',e=>{const f=IN[e.target.id];if(f){f(e.target
 $('#main').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='tsort'){S.tsort=v;renderBody()}else if(id==='mfield'){const ev=curEv();if(ev){prefs.mfield={...(prefs.mfield||{}),[ev.id]:v};savePrefs();renderBody()}}else if(id==='frule'){S.f.rule=v;renderBody()}else if(id==='fref'){S.f.ref=v;renderBody()}else if(id==='fsort'){S.f.sort=v;renderBody()}else if(id==='eRef'){prefs.ref=v.trim();savePrefs();toast('Name saved');beatNow()}});
 $('#main').addEventListener('submit',e=>{e.preventDefault();const ev=curEv();if(!ev)return;if(!writable(ev))return toast('This event is view-only for you');
  if(e.target.id==='evForm'){ev.name=$('#eName').value.trim()||ev.name;ev.program=$('#eProg').value;ev.date=$('#eDate').value;const ns=$('#eSku').value.trim();if(ns!==ev.sku)ev.re=null;ev.sku=ns;ev.sample=false;persistEvent(ev);shellKey='';renderAll();toast('Event saved')}
- if(e.target.id==='ruleForm'){const code=$('#rcode').value.trim().toUpperCase().replace(/[<>\s]/g,'').slice(0,12),label=$('#rlabel').value.trim();if(!code)return;if(ruleMap(ev).has(code))return toast(`<${code}> is already in the list`);ev.customRules.push({code,label});persistEvent(ev);toast(`Added <${code}>`)}});
+ if(e.target.id==='ruleForm'){const inp=$('#rcode'),er=$('#rErr'),code=inp.value.trim().toUpperCase().replace(/[<>\s]/g,'').slice(0,12),label=$('#rlabel').value.trim();
+  const bad=t=>{er.textContent=t;inp.setAttribute('aria-invalid','true');inp.focus();inp.oninput=()=>{er.textContent='';inp.removeAttribute('aria-invalid')}};
+  if(!code)return bad('Enter a rule code, like SG14.');if(!/^[A-Z]{1,6}\d{1,3}[A-Z]?$/.test(code))return bad('Rule codes are letters then a number, like SG14 or VUR3, with no symbols.');
+  if(ruleMap(ev).has(code))return bad(`<${code}> is already in the list.`);er.textContent='';inp.removeAttribute('aria-invalid');inp.value='';$('#rlabel').value='';ev.customRules.push({code,label});persistEvent(ev);toast(`Added <${code}>`)}});
 addEventListener('online',()=>{S.offline=false;renderSync()});addEventListener('offline',()=>{S.offline=true;renderSync()});
 
 /* ---------- boot ---------- */
