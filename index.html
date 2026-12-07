@@ -234,7 +234,10 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 #fRuleQ{margin-top:8px}
 .rres .rr{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .rres .rr>button:first-child{flex:1;border-bottom:0}
-.rres .rd{flex:none;background:none;border:0;border-left:1px solid var(--line);color:var(--blue);font-weight:600;padding:0 14px;min-height:44px}
+.rres .rr>button:first-child{min-width:0}.rres .rc{flex:none}.rres button span{min-width:0;overflow-wrap:anywhere}
+.rres .rd{flex:none;width:auto;align-items:center;background:none;border:0;border-left:1px solid var(--line);color:var(--blue);font-weight:600;padding:0 14px;min-height:44px}
+#fRuleQ{scroll-margin-top:84px}
+.rres{max-height:44vh;overflow-y:auto;overscroll-behavior:contain;border-radius:8px}
 .rres button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:10px 6px;border:0;border-bottom:1px solid var(--line);background:none;min-height:44px}
 .err{color:var(--red);font-weight:600;margin:8px 0 0}
 .err:empty{display:none}
@@ -863,7 +866,7 @@ function openEntry(o){const ev=curEv();if(!ev){openEvents();return}if(!writable(
   const search=()=>{const raw=q('#fRuleQ').value.trim().replace(/[<>]/g,''),l=raw.toLowerCase();if(!raw){q('#fRes').innerHTML='';return}
    let h=rulesFor(ev).filter(r=>!sel.includes(r.code)&&(r.code.toLowerCase().startsWith(l)||r.label.toLowerCase().includes(l)||rulePreview(ev.program,r.code).toLowerCase().includes(l))).slice(0,8).map(r=>`<div class="rr"><button type="button" data-r="${esc(r.code)}"><b class="rc">&lt;${esc(r.code)}&gt;</b><span>${esc(r.label)}</span></button>${r.custom?'':`<button type="button" class="rd" data-read="${esc(r.code)}" aria-label="Read rule ${esc(r.code)}">Read</button>`}</div>`).join('');
    const code=raw.toUpperCase();if(/^[A-Z]{1,5}\d{1,2}[A-Z]?$/.test(code)&&!RM.has(code)&&!sel.includes(code))h+=`<button type="button" data-r="${esc(code)}"><b class="rc">&lt;${esc(code)}&gt;</b><span>Use this code (not in the list)</span></button>`;
-   q('#fRes').innerHTML=h||'<p class="none">No rule found.</p>'};
+   q('#fRes').innerHTML=h||'<p class="none">No rule found.</p>';q('#fRes').scrollTop=0;const fq=q('#fRuleQ');if(document.activeElement===fq)fq.scrollIntoView({block:'start',behavior:'instant'})};
   const ctx=()=>{const t=q('#fTeam').value.toUpperCase().replace(/\s+/g,''),mv=mOf();const ms=ev.matches.filter(m=>m.red.includes(t)||m.blue.includes(t));
    q('#dlM').innerHTML=(ms.length?ms:ev.matches).map(m=>`<option value="${esc(m.label)}"></option>`).join('');if(!t){q('#fCtx').innerHTML='';return}
    const s=stats().get(t),list=s?s.list.filter(x=>x.id!==e.id):[],byR={};list.forEach(x=>{if(x.outcome==='minor')x.rules.forEach(r=>byR[r]=(byR[r]||0)+1)});
