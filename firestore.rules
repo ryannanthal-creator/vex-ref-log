@@ -11,7 +11,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function okCode(room) { return room.matches('^[A-Z2-9]{8}$'); }
-    function roomExists(room) { return exists(/databases/$(database)/documents/rooms/$(room)); }
+    // existsAfter, so a room and its first entries can also be written together in one batch.
+    function roomExists(room) { return existsAfter(/databases/$(database)/documents/rooms/$(room)); }
     // Optional fields: either absent, or the right type within a size limit.
     function optStr(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
     function optList(d, k, n) { return !(k in d) || (d[k] is list && d[k].size() <= n); }
